@@ -1,0 +1,100 @@
+import { describe, it, expect } from 'vitest';
+import { GET as getPuck, POST as savePuck } from '@/app/api/puck/route';
+import { GET as getSettings, POST as saveSettings } from '@/app/api/settings/route';
+import { NextRequest } from 'next/server';
+
+describe('Puck Page API Routes', () => {
+  it('GET /api/puck returns starter homepage layout data', async () => {
+    const req = new NextRequest('http://localhost:3000/api/puck?path=home');
+    const res = await getPuck(req);
+    expect(res.status).toBe(200);
+
+    const json = await res.json();
+    expect(json.status).toBe('success');
+    expect(json.data).toBeDefined();
+    expect(Array.isArray(json.data.content)).toBe(true);
+  });
+
+  it('POST /api/puck saves layout data', async () => {
+    const customLayout = {
+      content: [
+        {
+          type: 'Heading',
+          props: {
+            id: 'heading-1',
+            title: 'Saved Via API',
+            size: 'h1',
+            align: 'left',
+          },
+        },
+      ],
+      root: { props: { title: 'Test Layout' } },
+    };
+
+    const req = new NextRequest('http://localhost:3000/api/puck', {
+      method: 'POST',
+      body: JSON.stringify({
+        path: 'test-page',
+        title: 'Test Page',
+        data: customLayout,
+      }),
+    });
+
+    const res = await savePuck(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.status).toBe('success');
+    expect(json.data.slug).toBe('test-page');
+  });
+
+  it('POST /api/puck returns 400 when data is missing', async () => {
+    const req = new NextRequest('http://localhost:3000/api/puck', {
+      method: 'POST',
+      body: JSON.stringify({
+        path: 'test-page',
+      }),
+    });
+
+    const res = await savePuck(req);
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('Settings & Campaigns API Routes', () => {
+  it('GET /api/settings returns settings with categories and campaigns', async () => {
+    const res = await getSettings();
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.status).toBe('success');
+    expect(json.settings).toBeDefined();
+    expect(json.settings.categories.length).toBeGreaterThan(0);
+    expect(Array.isArray(json.settings.campaigns)).toBe(true);
+  });
+
+  it('POST /api/settings updates campaigns', async () => {
+    const newCampaign = {
+      id: 'test-campaign-api',
+      name: 'API Campaign Test',
+      companyName: 'API Test Sponsor Inc',
+      slot: 'in_article',
+      type: 'image',
+      sizeFormat: '728x90',
+      imageUrl: 'https://example.com/banner.png',
+      linkUrl: 'https://example.com',
+      status: 'active',
+    };
+
+    const req = new NextRequest('http://localhost:3000/api/settings', {
+      method: 'POST',
+      body: JSON.stringify({
+        campaigns: [newCampaign],
+      }),
+    });
+
+    const res = await saveSettings(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.status).toBe('success');
+    expect(json.settings.campaigns.some((c: any) => c.id === 'test-campaign-api')).toBe(true);
+  });
+});
