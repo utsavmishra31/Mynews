@@ -5,13 +5,13 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get('host') || '';
 
-  const isSubdomain = host.startsWith('mediatech.') || host.startsWith('admin.');
+  const isSubdomain = host.startsWith('cms.') || host.startsWith('admin.');
   const sessionCookie = request.cookies.get('mynews_cms_session');
   const isAuthenticated = Boolean(sessionCookie && sessionCookie.value);
 
-  // 1. Subdomain Handling (e.g. mediatech.domain.com or mediatech.localhost:3000)
+  // 1. Subdomain Handling (e.g. cms.domain.com or admin.localhost:3000)
   if (isSubdomain) {
-    // If visitor hits the root of mediatech subdomain ("/")
+    // If visitor hits the root of cms/admin subdomain ("/")
     if (pathname === '/') {
       const targetUrl = request.nextUrl.clone();
       targetUrl.pathname = isAuthenticated ? '/dashboard' : '/signin';
