@@ -19,6 +19,7 @@ import {
   Copy,
   ChevronDown,
 } from 'lucide-react';
+import CustomDateTimePicker from '@/components/common/CustomDateTimePicker';
 import {
   SurveyRecord,
   SurveyQuestion,
@@ -421,26 +422,20 @@ export default function SurveyEditorView({ initialSurvey, onExit, onSaved }: Sur
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-neutral-100">
             <div>
-              <label className="block text-xs font-bold text-neutral-900 mb-1.5 uppercase tracking-wider">
-                Start Date &amp; Time
-              </label>
-              <input
-                type="datetime-local"
+              <CustomDateTimePicker
+                label="Start Date & Time"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-xs bg-neutral-50 border border-neutral-200 rounded-xl focus:outline-none focus:border-neutral-950"
+                onChange={setStartTime}
+                placeholder="Select start date & time"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-neutral-900 mb-1.5 uppercase tracking-wider">
-                End Date &amp; Time
-              </label>
-              <input
-                type="datetime-local"
+              <CustomDateTimePicker
+                label="End Date & Time"
                 value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-xs bg-neutral-50 border border-neutral-200 rounded-xl focus:outline-none focus:border-neutral-950"
+                onChange={setEndTime}
+                placeholder="Select end date & time"
               />
             </div>
           </div>

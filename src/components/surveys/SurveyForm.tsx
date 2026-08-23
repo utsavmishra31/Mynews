@@ -15,6 +15,7 @@ import {
   Upload,
   ShieldAlert,
 } from 'lucide-react';
+import CustomDateTimePicker from '@/components/common/CustomDateTimePicker';
 import {
   SurveyRecord,
   SurveyQuestion,
@@ -515,30 +516,42 @@ export default function SurveyForm({ survey, onSave, onCancel, saving = false }:
                     <label className="block text-xs font-bold text-neutral-800 mb-1.5">
                       Start Date &amp; Time <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      type="datetime-local"
+                    <CustomDateTimePicker
                       value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                      className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg text-xs font-medium focus:outline-none focus:border-neutral-950 bg-white transition-colors"
+                      onChange={(val) => {
+                        setStartTime(val);
+                        if (step1Errors.startTime) {
+                          setStep1Errors((prev) => {
+                            const next = { ...prev };
+                            delete next.startTime;
+                            return next;
+                          });
+                        }
+                      }}
+                      placeholder="Select start date & time"
+                      error={step1Errors.startTime}
                     />
-                    {step1Errors.startTime && (
-                      <p className="text-red-500 text-xs font-medium mt-1">{step1Errors.startTime}</p>
-                    )}
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-neutral-800 mb-1.5">
                       End Date &amp; Time <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      type="datetime-local"
+                    <CustomDateTimePicker
                       value={endTime}
-                      onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg text-xs font-medium focus:outline-none focus:border-neutral-950 bg-white transition-colors"
+                      onChange={(val) => {
+                        setEndTime(val);
+                        if (step1Errors.endTime) {
+                          setStep1Errors((prev) => {
+                            const next = { ...prev };
+                            delete next.endTime;
+                            return next;
+                          });
+                        }
+                      }}
+                      placeholder="Select end date & time"
+                      error={step1Errors.endTime}
                     />
-                    {step1Errors.endTime && (
-                      <p className="text-red-500 text-xs font-medium mt-1">{step1Errors.endTime}</p>
-                    )}
                   </div>
                 </div>
 

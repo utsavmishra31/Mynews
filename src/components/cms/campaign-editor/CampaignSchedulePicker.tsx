@@ -3,6 +3,8 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 
+import CustomDateTimePicker from '@/components/common/CustomDateTimePicker';
+
 interface CampaignSchedulePickerProps {
   startInput: string;
   setStartInput: (val: string) => void;
@@ -40,21 +42,19 @@ export default function CampaignSchedulePicker({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <label className="block text-xs font-bold text-neutral-700">Start Date &amp; Time</label>
-          <input
-            type="datetime-local"
+          <CustomDateTimePicker
             value={startInput}
-            onChange={(e) => setStartInput(e.target.value)}
-            className="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-neutral-950"
+            onChange={setStartInput}
+            placeholder="Select flight start date & time"
           />
         </div>
 
         <div className="space-y-1.5">
           <label className="block text-xs font-bold text-neutral-700">End Date &amp; Time</label>
-          <input
-            type="datetime-local"
+          <CustomDateTimePicker
             value={endInput}
-            onChange={(e) => setEndInput(e.target.value)}
-            className="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-neutral-950"
+            onChange={setEndInput}
+            placeholder="Select flight end date & time"
           />
         </div>
       </div>
