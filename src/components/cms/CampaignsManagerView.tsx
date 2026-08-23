@@ -11,7 +11,6 @@ import {
   AlertCircle,
   Calendar,
   Clock,
-  Globe,
   Building2
 } from 'lucide-react';
 import { AdCampaignItem } from '@/lib/db/types';
@@ -46,7 +45,7 @@ function evaluateCampaignScheduleStatus(c: AdCampaignItem): {
   if (c.endDate) {
     const end = new Date(c.endDate).getTime();
     if (!isNaN(end) && now > end) {
-      return { badge: 'EXPIRED', color: 'bg-amber-50 text-amber-700 border-amber-200', isLive: false };
+      return { badge: 'CLOSED', color: 'bg-neutral-100 text-neutral-600 border-neutral-200', isLive: false };
     }
   }
 
@@ -80,6 +79,7 @@ export default function CampaignsManagerView({
 
   const [campaigns, setCampaigns] = useState<AdCampaignItem[]>([]);
   const [filterSlot, setFilterSlot] = useState<string>('all');
+  const [filterStatus, setFilterStatus] = useState<string>('all');
 
   const fetchCampaigns = async () => {
     setLoading(true);
@@ -146,10 +146,29 @@ export default function CampaignsManagerView({
     handleSaveAll(updated);
   };
 
-  // Filtered campaigns
+  // Filtered campaigns (Slot + Status)
   const filteredCampaigns = campaigns.filter((c) => {
-    if (filterSlot === 'all') return true;
-    return c.slot === filterSlot;
+    // 1. Slot Filter
+    if (filterSlot !== 'all' && c.slot !== filterSlot) return false;
+
+    // 2. Status Filter
+    if (filterStatus === 'all') return true;
+
+    const evalStatus = evaluateCampaignScheduleStatus(c);
+    if (filterStatus === 'active') {
+      return evalStatus.badge === 'ACTIVE' || evalStatus.badge === 'SCHEDULED';
+    }
+    if (filterStatus === 'paused') {
+      return evalStatus.badge === 'PAUSED' || c.status === 'inactive';
+    }
+    if (filterStatus === 'draft') {
+      return evalStatus.badge === 'DRAFT' || c.status === 'draft';
+    }
+    if (filterStatus === 'closed') {
+      return evalStatus.badge === 'CLOSED' || (c.endDate && new Date(c.endDate).getTime() < Date.now());
+    }
+
+    return true;
   });
 
   if (loading) {
@@ -165,19 +184,45 @@ export default function CampaignsManagerView({
 
   return (
     <div className="p-6 sm:p-10 max-w-7xl mx-auto space-y-6 bg-neutral-50 min-h-screen text-neutral-900 font-sans">
-      {/* Clean Top Action Bar with Create Ad Campaign Button */}
-      <div className="flex items-center justify-between gap-4">
+      {/* Page Title */}
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-950 tracking-tight font-serif">
+          Campaign Manager
+        </h1>
+      </div>
+      <hr className="border-b mb-6 -mt-2 border-neutral-200 my-2" />
+
+      {/* Clean Top Action Bar with Create Ad Campaign Button & Status Filter Tabs */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <button
           onClick={onCreateNew}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold transition-all cursor-pointer shadow-xs shrink-0 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Create Ad Campaign</span>
         </button>
 
-        <div className="flex items-center gap-2 text-xs text-neutral-500 font-medium">
-          <Globe className="w-3.5 h-3.5 text-neutral-400" />
-          <span>Automatic Flight Scheduling Active</span>
+        {/* Status Filter Tabs (all, active, paused, draft, closed) */}
+        <div className="flex items-center gap-1 p-1 bg-white border border-neutral-200 rounded-xl shadow-xs shrink-0">
+          {[
+            { id: 'all', label: 'All' },
+            { id: 'active', label: 'Active' },
+            { id: 'paused', label: 'Paused' },
+            { id: 'draft', label: 'Draft' },
+            { id: 'closed', label: 'Closed' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setFilterStatus(tab.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer capitalize ${
+                filterStatus === tab.id
+                  ? 'bg-neutral-950 text-white shadow-xs'
+                  : 'text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -244,7 +289,7 @@ export default function CampaignsManagerView({
               {filteredCampaigns.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-neutral-400">
-                    No campaigns found in this slot. Click &quot;Create Ad Campaign&quot; above to create one.
+                    No campaigns found matching the selected filters.
                   </td>
                 </tr>
               ) : (

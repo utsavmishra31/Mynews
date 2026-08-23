@@ -374,7 +374,7 @@ export async function POST(request: NextRequest) {
       isDatabaseActive: dbAdapter.isUsingDatabase(),
     });
   } catch (error) {
-    console.error('Error saving puck layout:', error);
+    console.error('Error saving page layout:', error);
     return NextResponse.json(
       { status: 'error', message: 'Internal server error' },
       { status: 500 }

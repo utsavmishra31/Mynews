@@ -53,7 +53,7 @@ function DashboardContent() {
     checkDb();
   }, []);
 
-  // Full-screen Puck layout builder (Editor & Admin only)
+  // Full-screen Pagebuilder (Editor & Admin only)
   if (currentTab === 'layout' && canAccessLayout) {
     return (
       <LayoutEditorView

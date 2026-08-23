@@ -18,7 +18,7 @@ export default async function AuthorProfilePage({ params }: AuthorPageProps) {
   const { slug } = await params;
   const cleanSlug = slug.toLowerCase().trim();
 
-  // 1. Check if a custom Puck layout is published in DB
+  // 1. Check if a custom Page layout is published in DB
   const puckPublishedPage =
     (await dbAdapter.getPuckPage(`author-${cleanSlug}`)) ||
     (await dbAdapter.getPuckPage(cleanSlug));

@@ -10,7 +10,7 @@ function PageBuilderContent() {
   const role = user?.role || 'admin';
   const router = useRouter();
 
-  // Author is not allowed to access Puck layout builder
+  // Author is not allowed to access Pagebuilder
   useEffect(() => {
     if (role === 'author') {
       router.push('/dashboard');

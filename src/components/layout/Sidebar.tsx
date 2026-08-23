@@ -132,7 +132,7 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
               }`}
             >
               <Layers className="w-4 h-4 shrink-0" />
-              <span>Puck Layout Builder</span>
+              <span>Page Builder</span>
             </button>
           </>
         )}

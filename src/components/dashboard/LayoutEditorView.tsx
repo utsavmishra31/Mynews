@@ -92,7 +92,7 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
     loadMeta();
   }, []);
 
-  // Load Puck layout on path change
+  // Load Pagebuilder on path change
   useEffect(() => {
     async function loadLayout() {
       setLoading(true);
