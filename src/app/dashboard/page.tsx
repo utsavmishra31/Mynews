@@ -111,6 +111,10 @@ function DashboardContent() {
             return;
           }
           if (tab === 'settings' && !canAccessSettings) return;
+          if (tab === 'assets') {
+            router.push('/assets');
+            return;
+          }
 
           if (tab === 'layout') setEditorInitialPath('home');
           if (tab === 'create-story') setEditingStorySlug(null);

@@ -12,12 +12,13 @@ import {
   LogOut,
   HelpCircle,
   ClipboardList,
+  Images,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCmsAuth } from '@/components/auth/CmsAuthGuard';
 
-export type NavTab = 'dashboard' | 'stories' | 'create-story' | 'layout' | 'campaigns' | 'surveys' | 'settings';
+export type NavTab = 'dashboard' | 'stories' | 'create-story' | 'layout' | 'campaigns' | 'surveys' | 'settings' | 'assets';
 
 interface SidebarProps {
   currentTab: NavTab;
@@ -113,6 +114,19 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
                 <span>Create Story</span>
               </button>
             )}
+
+            {/* Asset Library — accessible to all roles */}
+            <button
+              onClick={() => navigateTo('assets', '/assets')}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors text-xs font-semibold cursor-pointer ${
+                currentTab === 'assets'
+                  ? 'bg-neutral-950 text-white shadow-xs'
+                  : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'
+              }`}
+            >
+              <Images className="w-4 h-4 shrink-0 text-sky-500" />
+              <span>Asset Library</span>
+            </button>
           </>
         )}
 
