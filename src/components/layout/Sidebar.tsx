@@ -65,13 +65,10 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
       </div>
 
       {/* Navigation Links */}
-      <div className="flex-1 py-5 px-3 space-y-1 overflow-y-auto">
+      <div className="flex-1 py-5 px-3 space-y-3 overflow-y-auto">
         {/* Newsroom (Authors & Admin) */}
         {(canAccessDashboard || canAccessStories || canAccessCreateStory) && (
           <>
-            <div className="px-3 pb-1 text-[10px] text-neutral-400 font-bold tracking-wider uppercase">
-              Newsroom
-            </div>
 
             {canAccessDashboard && (
               <button
@@ -133,9 +130,6 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
         {/* Visual Layouts (Editor, Admin) */}
         {canAccessLayout && (
           <>
-            <div className="pt-6 pb-1 px-3 text-[10px] text-neutral-400 font-bold tracking-wider uppercase">
-              Visual Layouts
-            </div>
 
             <button
               onClick={() => navigateTo('layout', '/pagebuilder')}
@@ -154,9 +148,6 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
         {/* Monetization & Ads (Editor, Admin) */}
         {canAccessCampaigns && (
           <>
-            <div className="pt-6 pb-1 px-3 text-[10px] text-neutral-400 font-bold tracking-wider uppercase">
-              Monetization &amp; Ads
-            </div>
 
             <button
               onClick={() => navigateTo('campaigns', '/campaigns')}
@@ -175,9 +166,6 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
         {/* Audience & Research (Editor, Admin) */}
         {canAccessSurveys && (
           <>
-            <div className="pt-6 pb-1 px-3 text-[10px] text-neutral-400 font-bold tracking-wider uppercase">
-              Audience &amp; Research
-            </div>
 
             <button
               onClick={() => navigateTo('surveys', '/surveys')}
@@ -196,9 +184,6 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
         {/* Settings (Editor, Admin) */}
         {canAccessSettings && (
           <>
-            <div className="pt-6 pb-1 px-3 text-[10px] text-neutral-400 font-bold tracking-wider uppercase">
-              Settings
-            </div>
 
             <button
               onClick={() => navigateTo('settings', '/settings')}
@@ -214,19 +199,16 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
           </>
         )}
 
-        {/* Public Live Website */}
-        <div className="pt-6 pb-1 px-3 text-[10px] text-neutral-400 font-bold tracking-wider uppercase">
-          Public Website
-        </div>
+        <div className="pt-3" />
 
         <Link
           href="/"
           target="_blank"
           className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 transition-colors"
         >
-          <span className="flex items-center gap-3">
+          <span className="flex items-center gap-4">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            Live Reader Site
+            Live Site
           </span>
           <ExternalLink className="w-3.5 h-3.5 text-neutral-400" />
         </Link>
