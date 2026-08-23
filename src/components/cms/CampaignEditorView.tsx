@@ -4,23 +4,17 @@ import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   Check,
-  Upload,
   X,
-  ExternalLink,
-  Code,
-  Image as ImageIcon,
   AlertCircle,
-  Smartphone,
-  Monitor,
-  Building2,
   FileCheck,
   Sparkles,
   Eye,
-  RefreshCw,
-  Maximize2
 } from 'lucide-react';
 import { AdCampaignItem, CmsSettingsRecord } from '@/lib/db/types';
 import CustomDateTimePicker from '@/components/common/CustomDateTimePicker';
+import CampaignPreviewModal from '@/components/cms/campaign-editor/CampaignPreviewModal';
+import CampaignPlacementSection from '@/components/cms/campaign-editor/CampaignPlacementSection';
+import CampaignCreativeSection from '@/components/cms/campaign-editor/CampaignCreativeSection';
 
 interface CampaignEditorViewProps {
   initialCampaignId?: string | null;
@@ -418,7 +412,10 @@ export default function CampaignEditorView({
           {/* Real Size Preview Button */}
           <button
             type="button"
-            onClick={() => setPreviewModalOpen(true)}
+            onClick={() => {
+              setPreviewTab('desktop');
+              setPreviewModalOpen(true);
+            }}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs"
             title="Preview Real Size Ad"
           >
@@ -502,357 +499,26 @@ export default function CampaignEditorView({
         </div>
 
         {/* SECTION 2: Target Placement & Destination URL */}
-        <div className="bg-white border border-neutral-200 rounded-3xl p-6 sm:p-8 space-y-5 shadow-xs">
-          <div className="border-b border-neutral-200 pb-3">
-            <h2 className="text-sm font-bold text-neutral-950 font-serif">2. Target Editorial Placement Slot</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-neutral-700">Target Placement Slot</label>
-              <select
-                value={slot}
-                onChange={(e) => setSlot(e.target.value as any)}
-                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl text-xs font-semibold focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-neutral-950 cursor-pointer"
-              >
-                <option value="leaderboard">Leaderboard Header (Home, Sections &amp; Blogs)</option>
-                <option value="in_article">In-Article Mid-Story (Blog Story Body)</option>
-                <option value="sidebar">Blog Sidebar (Right Column)</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-neutral-700">Destination Sponsor URL</label>
-              <input
-                type="url"
-                value={linkUrl}
-                onChange={(e) => setLinkUrl(e.target.value)}
-                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl text-xs font-mono focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-neutral-950"
-              />
-            </div>
-          </div>
-
-          {/* Leaderboard Specific Options: Position (Above vs Below Navbar) & Custom Dimensions */}
-          {slot === 'leaderboard' && (
-            <div className="space-y-4 p-5 bg-neutral-50 border border-neutral-200 rounded-2xl">
-              {/* Leaderboard Position: Above Navbar vs Below Navbar */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-neutral-800">
-                  Leaderboard Display Position
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setLeaderboardPosition('above_navbar')}
-                    className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                      leaderboardPosition === 'above_navbar'
-                        ? 'bg-white border-neutral-950 ring-2 ring-neutral-950 shadow-xs'
-                        : 'bg-white/60 border-neutral-200 hover:border-neutral-300'
-                    }`}
-                  >
-                    <div className="text-xs font-bold text-neutral-900">Above Navbar (Page Top)</div>
-                    <div className="text-[11px] text-neutral-500 mt-0.5">
-                      Scrolls away naturally when scrolling down
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setLeaderboardPosition('below_navbar')}
-                    className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                      leaderboardPosition === 'below_navbar'
-                        ? 'bg-white border-neutral-950 ring-2 ring-neutral-950 shadow-xs'
-                        : 'bg-white/60 border-neutral-200 hover:border-neutral-300'
-                    }`}
-                  >
-                    <div className="text-xs font-bold text-neutral-900">Below Navbar (Sub Header)</div>
-                    <div className="text-[11px] text-neutral-500 mt-0.5">
-                      Renders underneath the sticky navigation bar
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Dynamic Desktop Dimensions (Width & Height) */}
-              <div className="space-y-3 pt-3 border-t border-neutral-200">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <label className="block text-xs font-bold text-neutral-800">
-                    Desktop Banner Dimensions (Pixels)
-                  </label>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAutoDimensionFromImage(true);
-                      }}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        autoDimensionFromImage
-                          ? 'bg-neutral-950 text-white shadow-xs'
-                          : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border border-neutral-300'
-                      }`}
-                    >
-                      Auto from Image (Full Dynamic)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAutoDimensionFromImage(false);
-                        setCustomWidth(728);
-                        setCustomHeight(90);
-                      }}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        !autoDimensionFromImage && customWidth === 728 && customHeight === 90
-                          ? 'bg-neutral-950 text-white shadow-xs'
-                          : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border border-neutral-300'
-                      }`}
-                    >
-                      728x90 (Default)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAutoDimensionFromImage(false);
-                        setCustomWidth(970);
-                        setCustomHeight(250);
-                      }}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        !autoDimensionFromImage && customWidth === 970 && customHeight === 250
-                          ? 'bg-neutral-950 text-white shadow-xs'
-                          : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border border-neutral-300'
-                      }`}
-                    >
-                      970x250 (Billboard)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAutoDimensionFromImage(false);
-                        setCustomWidth(970);
-                        setCustomHeight(90);
-                      }}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        !autoDimensionFromImage && customWidth === 970 && customHeight === 90
-                          ? 'bg-neutral-950 text-white shadow-xs'
-                          : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border border-neutral-300'
-                      }`}
-                    >
-                      970x90
-                    </button>
-                  </div>
-                </div>
-
-                {autoDimensionFromImage && (
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 text-xs font-semibold flex items-center gap-2">
-                    <span><strong>Full Dynamic Mode Enabled:</strong> Whichever desktop image size you upload, the leaderboard will automatically adopt its exact natural width &amp; height.</span>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <span className="text-[11px] text-neutral-600 font-semibold">
-                      Width (px) {autoDimensionFromImage && '(Auto-Detected)'}
-                    </span>
-                    <input
-                      type="number"
-                      min={100}
-                      max={1920}
-                      value={customWidth}
-                      onChange={(e) => {
-                        setAutoDimensionFromImage(false);
-                        setCustomWidth(Math.max(50, parseInt(e.target.value) || 728));
-                      }}
-                      className="w-full px-3.5 py-2 bg-white border border-neutral-300 rounded-xl text-xs font-bold text-neutral-900 focus:outline-hidden focus:ring-2 focus:ring-neutral-950"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <span className="text-[11px] text-neutral-600 font-semibold">
-                      Height (px) {autoDimensionFromImage && '(Auto-Detected)'}
-                    </span>
-                    <input
-                      type="number"
-                      min={30}
-                      max={800}
-                      value={customHeight}
-                      onChange={(e) => {
-                        setAutoDimensionFromImage(false);
-                        setCustomHeight(Math.max(20, parseInt(e.target.value) || 90));
-                      }}
-                      className="w-full px-3.5 py-2 bg-white border border-neutral-300 rounded-xl text-xs font-bold text-neutral-900 focus:outline-hidden focus:ring-2 focus:ring-neutral-950"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* In-Article Mid-Story Options (Paragraph Selector & 3 Desktop Size Options) */}
-          {slot === 'in_article' && (
-            <div className="space-y-4 p-5 bg-neutral-50 border border-neutral-200 rounded-2xl">
-              {/* Paragraph Number Selector */}
-              <div className="space-y-1.5 p-4 bg-amber-50/80 border border-amber-200 rounded-xl">
-                <label className="block text-xs font-bold text-amber-950">
-                  Insert After Paragraph Number
-                </label>
-                <div className="flex flex-wrap items-center gap-3">
-                  <input
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={paragraphIndex}
-                    onChange={(e) => setParagraphIndex(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-24 px-3.5 py-2 bg-white border border-amber-300 rounded-xl text-xs font-bold text-neutral-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
-                  />
-                  <span className="text-[11px] text-amber-800 leading-snug">
-                    Shows after Paragraph {paragraphIndex}. If that paragraph has an inline image attached, the ad renders <strong>above that inline image</strong>.
-                  </span>
-                </div>
-              </div>
-
-              {/* 3 Desktop Size Options */}
-              <div className="space-y-3 pt-3 border-t border-neutral-200">
-                <div className="space-y-2">
-                  <label className="block text-xs font-bold text-neutral-800">
-                    Desktop Banner Dimensions (Choose Size)
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {/* Option 1: 728x90 */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSizeFormat('728x90');
-                        setCustomWidth(728);
-                        setCustomHeight(90);
-                      }}
-                      className={`p-3 rounded-2xl border text-left cursor-pointer transition-all ${
-                        sizeFormat === '728x90' || (customWidth === 728 && customHeight === 90 && sizeFormat !== '300x250' && sizeFormat !== '16:9')
-                          ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                          : 'bg-white text-neutral-800 border-neutral-200 hover:border-neutral-300'
-                      }`}
-                    >
-                      <div className="text-xs font-bold">728 × 90 px</div>
-                      <div className={`text-[11px] mt-0.5 ${sizeFormat === '728x90' || (customWidth === 728 && customHeight === 90 && sizeFormat !== '300x250' && sizeFormat !== '16:9') ? 'text-neutral-300' : 'text-neutral-500'}`}>
-                        Standard horizontal banner
-                      </div>
-                    </button>
-
-                    {/* Option 2: 300x250 */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSizeFormat('300x250');
-                        setCustomWidth(300);
-                        setCustomHeight(250);
-                      }}
-                      className={`p-3 rounded-2xl border text-left cursor-pointer transition-all ${
-                        sizeFormat === '300x250' || (customWidth === 300 && customHeight === 250)
-                          ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                          : 'bg-white text-neutral-800 border-neutral-200 hover:border-neutral-300'
-                      }`}
-                    >
-                      <div className="text-xs font-bold">300 × 250 px</div>
-                      <div className={`text-[11px] mt-0.5 ${sizeFormat === '300x250' || (customWidth === 300 && customHeight === 250) ? 'text-neutral-300' : 'text-neutral-500'}`}>
-                        Sidebar ad size (Rectangle)
-                      </div>
-                    </button>
-
-                    {/* Option 3: 16:9 */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSizeFormat('16:9');
-                        setCustomWidth(800);
-                        setCustomHeight(450);
-                      }}
-                      className={`p-3 rounded-2xl border text-left cursor-pointer transition-all ${
-                        sizeFormat === '16:9' || (customWidth === 800 && customHeight === 450)
-                          ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                          : 'bg-white text-neutral-800 border-neutral-200 hover:border-neutral-300'
-                      }`}
-                    >
-                      <div className="text-xs font-bold">16:9 Aspect Ratio</div>
-                      <div className={`text-[11px] mt-0.5 ${sizeFormat === '16:9' || (customWidth === 800 && customHeight === 450) ? 'text-neutral-300' : 'text-neutral-500'}`}>
-                        Same size as inline news image
-                      </div>
-                    </button>
-                  </div>
-                </div>
-
-                {sizeFormat === '16:9' && (
-                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 text-xs font-semibold flex items-center gap-2">
-                    <span><strong>16:9 Aspect Ratio Selected:</strong> Ad takes the exact layout space and proportion of an inline editorial news photo.</span>
-                  </div>
-                )}
-
-                {sizeFormat === '300x250' && (
-                  <div className="p-3 bg-purple-50 border border-purple-200 rounded-xl text-purple-900 text-xs font-semibold flex items-center gap-2">
-                    <span><strong>300x250 Medium Rectangle Selected:</strong> Compact box banner rendered centered inside the story body.</span>
-                  </div>
-                )}
-
-                {(sizeFormat === '728x90' || (!sizeFormat && customWidth === 728)) && (
-                  <div className="p-3 bg-neutral-100 border border-neutral-200 rounded-xl text-neutral-800 text-xs font-semibold flex items-center gap-2">
-                    <span><strong>728x90 Standard Leaderboard Selected:</strong> Classic horizontal mid-article banner.</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Mobile Size Options for In-Article Slot (300x250 Box vs 16:9 Aspect Ratio) */}
-              <div className="space-y-3 pt-3 border-t border-neutral-200">
-                <div className="space-y-2">
-                  <label className="block text-xs font-bold text-neutral-800">
-                    Mobile View Banner Dimensions (Choose Size)
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Mobile Option 1: 300x250 */}
-                    <button
-                      type="button"
-                      onClick={() => setMobileSizeFormat('300x250')}
-                      className={`p-3 rounded-2xl border text-left cursor-pointer transition-all ${
-                        mobileSizeFormat === '300x250'
-                          ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                          : 'bg-white text-neutral-800 border-neutral-200 hover:border-neutral-300'
-                      }`}
-                    >
-                      <div className="text-xs font-bold">300 × 250 px</div>
-                      <div className={`text-[11px] mt-0.5 ${mobileSizeFormat === '300x250' ? 'text-neutral-300' : 'text-neutral-500'}`}>
-                        Standard mobile rectangle box ad
-                      </div>
-                    </button>
-
-                    {/* Mobile Option 2: 16:9 Aspect Ratio */}
-                    <button
-                      type="button"
-                      onClick={() => setMobileSizeFormat('16:9')}
-                      className={`p-3 rounded-2xl border text-left cursor-pointer transition-all ${
-                        mobileSizeFormat === '16:9'
-                          ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                          : 'bg-white text-neutral-800 border-neutral-200 hover:border-neutral-300'
-                      }`}
-                    >
-                      <div className="text-xs font-bold">16:9 Aspect Ratio</div>
-                      <div className={`text-[11px] mt-0.5 ${mobileSizeFormat === '16:9' ? 'text-neutral-300' : 'text-neutral-500'}`}>
-                        Same size as mobile view inline news image
-                      </div>
-                    </button>
-                  </div>
-                </div>
-
-                {mobileSizeFormat === '16:9' && (
-                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 text-xs font-semibold flex items-center gap-2">
-                    <span><strong>Mobile 16:9 Aspect Ratio:</strong> Ad takes the exact layout space and full-width proportions of a mobile inline news image.</span>
-                  </div>
-                )}
-
-                {mobileSizeFormat === '300x250' && (
-                  <div className="p-3 bg-neutral-100 border border-neutral-200 rounded-xl text-neutral-800 text-xs font-semibold flex items-center gap-2">
-                    <span><strong>Mobile 300x250 Box:</strong> Standard centered mobile ad banner.</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+        <CampaignPlacementSection
+          slot={slot}
+          setSlot={setSlot}
+          linkUrl={linkUrl}
+          setLinkUrl={setLinkUrl}
+          leaderboardPosition={leaderboardPosition}
+          setLeaderboardPosition={setLeaderboardPosition}
+          autoDimensionFromImage={autoDimensionFromImage}
+          setAutoDimensionFromImage={setAutoDimensionFromImage}
+          customWidth={customWidth}
+          setCustomWidth={setCustomWidth}
+          customHeight={customHeight}
+          setCustomHeight={setCustomHeight}
+          paragraphIndex={paragraphIndex}
+          setParagraphIndex={setParagraphIndex}
+          sizeFormat={sizeFormat}
+          setSizeFormat={setSizeFormat}
+          mobileSizeFormat={mobileSizeFormat}
+          setMobileSizeFormat={setMobileSizeFormat}
+        />
 
         {/* SECTION 3: Flight Schedule (Start & End Date with Time) */}
         <div className="bg-white border border-neutral-200 rounded-3xl p-6 sm:p-8 space-y-5 shadow-xs">
@@ -884,451 +550,51 @@ export default function CampaignEditorView({
         </div>
 
         {/* SECTION 4: Creative Type Selector & Uploaders */}
-        <div className="bg-white border border-neutral-200 rounded-3xl p-6 sm:p-8 space-y-5 shadow-xs">
-          <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
-            <h2 className="text-sm font-bold text-neutral-950 font-serif">4. Ad Creative &amp; Media Assets</h2>
-            <button
-              type="button"
-              onClick={() => setPreviewModalOpen(true)}
-              className="inline-flex items-center gap-1 text-xs font-bold text-neutral-700 hover:text-neutral-950 underline"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Real Size Preview</span>
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-neutral-700">Creative Format Type</label>
-            <div className="grid grid-cols-2 gap-3 max-w-md">
-              <button
-                type="button"
-                onClick={() => setType('image')}
-                className={`py-2.5 px-4 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
-                  type === 'image'
-                    ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                    : 'bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100'
-                }`}
-              >
-                <ImageIcon className="w-4 h-4" />
-                <span>Image Banner</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setType('code')}
-                className={`py-2.5 px-4 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
-                  type === 'code'
-                    ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                    : 'bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100'
-                }`}
-              >
-                <Code className="w-4 h-4" />
-                <span>HTML Embed</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Image Creatives (Desktop & Mobile upload placeholders) */}
-          {type === 'image' && (
-            <div className="space-y-5 pt-2">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
-                {/* Desktop Upload Box & Premium Preview */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-neutral-700">
-                    <div className="flex items-center gap-1.5">
-                      <Monitor className="w-3.5 h-3.5 text-neutral-500" />
-                      <span>
-                        Desktop View Banner (
-                        {autoDimensionFromImage && slot === 'leaderboard'
-                          ? 'Auto Dimension / Any Size'
-                          : slot === 'sidebar'
-                          ? '300x250'
-                          : `${customWidth || 728}x${customHeight || 90}`}
-                        )
-                      </span>
-                    </div>
-                    {imageUrl && (
-                      <span className="text-[10px] text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded font-semibold">
-                        Uploaded
-                      </span>
-                    )}
-                  </div>
-
-                  {imageUrl ? (
-                    <div className="relative border border-neutral-300 overflow-hidden bg-neutral-100 aspect-16/9 flex items-center justify-center group shadow-xs">
-                      <img
-                        src={imageUrl}
-                        alt="Desktop Banner Preview"
-                        className="w-full h-full object-contain"
-                      />
-                      {/* Interactive Action Toolbar directly inside the box */}
-                      <div className="absolute inset-0 bg-neutral-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPreviewTab('desktop');
-                            setPreviewModalOpen(true);
-                          }}
-                          className="px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-100 text-neutral-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors"
-                        >
-                          <Maximize2 className="w-3.5 h-3.5" />
-                          <span>Preview</span>
-                        </button>
-                        <label className="px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-100 text-neutral-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors">
-                          <RefreshCw className="w-3.5 h-3.5" />
-                          <span>Change</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={handleDesktopFileUpload}
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => setImageUrl('')}
-                          className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-sm transition-colors"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                          <span>Remove</span>
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <label className="border-2 border-dashed border-neutral-300 hover:border-neutral-400 bg-neutral-50 hover:bg-neutral-100 aspect-16/9 flex flex-col items-center justify-center p-4 text-center cursor-pointer transition-colors">
-                      <Upload className="w-6 h-6 text-neutral-400 mb-1" />
-                      <span className="text-xs font-semibold text-neutral-700">
-                        Upload Desktop Banner (
-                        {autoDimensionFromImage && slot === 'leaderboard'
-                          ? 'Auto Dimension / Any Size'
-                          : slot === 'sidebar'
-                          ? '300x250'
-                          : `${customWidth || 728}x${customHeight || 90}`}
-                        )
-                      </span>
-                      <span className="text-[10px] text-neutral-400 mt-0.5">PNG, JPG, WebP</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleDesktopFileUpload}
-                      />
-                    </label>
-                  )}
-                </div>
-
-                {/* Mobile Upload Box & Premium Preview */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-neutral-700">
-                    <div className="flex items-center gap-1.5">
-                      <Smartphone className="w-3.5 h-3.5 text-neutral-500" />
-                      <span>
-                        Mobile View Banner (
-                        {slot === 'in_article' && mobileSizeFormat === '16:9' ? '16:9 Aspect Ratio / 640x360' : '300x250'}
-                        )
-                      </span>
-                    </div>
-                    {mobileImageUrl && (
-                      <span className="text-[10px] text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded font-semibold">
-                        Uploaded
-                      </span>
-                    )}
-                  </div>
-
-                  {mobileImageUrl ? (
-                    <div className="relative border border-neutral-300 overflow-hidden bg-neutral-100 aspect-16/9 flex items-center justify-center group shadow-xs">
-                      <img
-                        src={mobileImageUrl}
-                        alt="Mobile Banner Preview"
-                        className="w-full h-full object-contain"
-                      />
-                      {/* Interactive Action Toolbar directly inside the box */}
-                      <div className="absolute inset-0 bg-neutral-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPreviewTab('mobile');
-                            setPreviewModalOpen(true);
-                          }}
-                          className="px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-100 text-neutral-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors"
-                        >
-                          <Maximize2 className="w-3.5 h-3.5" />
-                          <span>Preview</span>
-                        </button>
-                        <label className="px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-100 text-neutral-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors">
-                          <RefreshCw className="w-3.5 h-3.5" />
-                          <span>Change</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={handleMobileFileUpload}
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => setMobileImageUrl('')}
-                          className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shadow-sm transition-colors"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                          <span>Remove</span>
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <label className="border-2 border-dashed border-neutral-300 hover:border-neutral-400 bg-neutral-50 hover:bg-neutral-100 aspect-16/9 flex flex-col items-center justify-center p-4 text-center cursor-pointer transition-colors">
-                      <Upload className="w-6 h-6 text-neutral-400 mb-1" />
-                      <span className="text-xs font-semibold text-neutral-700">
-                        Upload Mobile Banner ({slot === 'in_article' && mobileSizeFormat === '16:9' ? '16:9 Aspect Ratio / e.g. 640x360' : '300x250 Box'})
-                      </span>
-                      <span className="text-[10px] text-neutral-400 mt-0.5">PNG, JPG, WebP</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleMobileFileUpload}
-                      />
-                    </label>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Code Creatives (Two HTML Embeds: Desktop & Mobile) */}
-          {type === 'code' && (
-            <div className="space-y-5 pt-2">
-              {/* Desktop Embed */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-bold text-neutral-700">
-                  <div className="flex items-center gap-1.5">
-                    <Monitor className="w-3.5 h-3.5 text-neutral-500" />
-                    <span>Desktop HTML / AdSense Embed Code</span>
-                  </div>
-                  {htmlCode && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPreviewTab('desktop');
-                        setPreviewModalOpen(true);
-                      }}
-                      className="text-[11px] font-bold text-neutral-900 underline inline-flex items-center gap-1"
-                    >
-                      <Eye className="w-3 h-3" /> Preview Code
-                    </button>
-                  )}
-                </div>
-                <textarea
-                  rows={4}
-                  value={htmlCode}
-                  onChange={(e) => setHtmlCode(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl text-xs font-mono focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-neutral-950 resize-none"
-                />
-              </div>
-
-              {/* Mobile Embed */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-bold text-neutral-700">
-                  <div className="flex items-center gap-1.5">
-                    <Smartphone className="w-3.5 h-3.5 text-neutral-500" />
-                    <span>Mobile HTML / AdSense Embed Code</span>
-                  </div>
-                  {mobileHtmlCode && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPreviewTab('mobile');
-                        setPreviewModalOpen(true);
-                      }}
-                      className="text-[11px] font-bold text-neutral-900 underline inline-flex items-center gap-1"
-                    >
-                      <Eye className="w-3 h-3" /> Preview Code
-                    </button>
-                  )}
-                </div>
-                <textarea
-                  rows={4}
-                  value={mobileHtmlCode}
-                  onChange={(e) => setMobileHtmlCode(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl text-xs font-mono focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-neutral-950 resize-none"
-                />
-              </div>
-            </div>
-          )}
-        </div>
+        <CampaignCreativeSection
+          type={type}
+          setType={setType}
+          slot={slot}
+          autoDimensionFromImage={autoDimensionFromImage}
+          customWidth={customWidth}
+          customHeight={customHeight}
+          mobileSizeFormat={mobileSizeFormat}
+          imageUrl={imageUrl}
+          setImageUrl={setImageUrl}
+          mobileImageUrl={mobileImageUrl}
+          setMobileImageUrl={setMobileImageUrl}
+          htmlCode={htmlCode}
+          setHtmlCode={setHtmlCode}
+          mobileHtmlCode={mobileHtmlCode}
+          setMobileHtmlCode={setMobileHtmlCode}
+          handleDesktopFileUpload={handleDesktopFileUpload}
+          handleMobileFileUpload={handleMobileFileUpload}
+          onOpenPreview={(tab) => {
+            if (tab) setPreviewTab(tab);
+            setPreviewModalOpen(true);
+          }}
+        />
       </main>
 
       {/* ================= REAL SIZE & HTML PREVIEW MODAL ================= */}
-      {previewModalOpen && (
-        <div className="fixed inset-0 z-50 bg-neutral-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-neutral-200 rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
-              <div>
-                <h3 className="font-bold text-base text-neutral-950 font-serif">
-                  Ad Creative Real-Size Preview
-                </h3>
-                <span className="text-xs text-neutral-500">
-                  {name || 'Untitled Campaign'} • {companyName || 'Sponsor'}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewModalOpen(false)}
-                className="p-1 text-neutral-400 hover:text-neutral-900 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* View Tabs (Desktop vs Mobile) */}
-            <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
-              <button
-                type="button"
-                onClick={() => setPreviewTab('desktop')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
-                  previewTab === 'desktop'
-                    ? 'bg-neutral-950 text-white'
-                    : 'text-neutral-600 hover:bg-neutral-100'
-                }`}
-              >
-                <Monitor className="w-4 h-4" />
-                <span>Desktop View ({slot === 'sidebar' ? '300x250' : `${customWidth || 728}x${customHeight || 90}`})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPreviewTab('mobile')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
-                  previewTab === 'mobile'
-                    ? 'bg-neutral-950 text-white'
-                    : 'text-neutral-600 hover:bg-neutral-100'
-                }`}
-              >
-                <Smartphone className="w-4 h-4" />
-                <span>Mobile View (300x250)</span>
-              </button>
-            </div>
-
-            {/* Rendered Preview Box */}
-            <div className="p-6 bg-neutral-100 border border-neutral-200 rounded-2xl flex flex-col items-center justify-center min-h-[300px]">
-              {previewTab === 'desktop' ? (
-                <div className="space-y-2 w-full max-w-[980px] text-center">
-                  <div className="text-[10px] uppercase font-bold text-neutral-400">
-                    Advertisement
-                  </div>
-
-                  {type === 'image' ? (
-                    imageUrl ? (
-                      <div className={`border border-neutral-300 overflow-hidden bg-white inline-block shadow-sm ${
-                        (sizeFormat === '16:9' || (customWidth === 800 && customHeight === 450)) ? 'aspect-16/9 w-[800px] max-w-full' : ''
-                      }`}>
-                        <a
-                          href={linkUrl || '#'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block group relative w-full h-full"
-                        >
-                          <img
-                            src={imageUrl}
-                            alt={name}
-                            style={{
-                              width: (sizeFormat === '16:9' || (customWidth === 800 && customHeight === 450)) ? '100%' : `${slot === 'sidebar' ? 300 : (customWidth || 728)}px`,
-                              maxHeight: (sizeFormat === '16:9' || (customWidth === 800 && customHeight === 450)) ? '450px' : `${slot === 'sidebar' ? 250 : (customHeight || 90)}px`,
-                              maxWidth: '100%',
-                            }}
-                            className={(sizeFormat === '16:9' || (customWidth === 800 && customHeight === 450)) ? 'w-full h-full object-cover' : 'object-contain'}
-                          />
-                          <div className="absolute top-1 right-1 p-1 bg-neutral-900/70 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity">
-                            <ExternalLink className="w-3 h-3" />
-                          </div>
-                        </a>
-                      </div>
-                    ) : (
-                      <div className="p-8 text-neutral-400 text-xs font-sans">
-                        No Desktop Banner image uploaded yet.
-                      </div>
-                    )
-                  ) : htmlCode ? (
-                    <div
-                      className="border border-neutral-300 bg-white p-4 overflow-hidden shadow-sm inline-block min-w-[300px]"
-                      dangerouslySetInnerHTML={{ __html: htmlCode }}
-                    />
-                  ) : (
-                    <div className="p-8 text-neutral-400 text-xs font-sans">
-                      No Desktop HTML code entered yet.
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-2 max-w-[340px] w-full text-center">
-                  <div className="text-[10px] uppercase font-bold text-neutral-400">
-                    Advertisement
-                  </div>
-
-                  {type === 'image' ? (
-                    (mobileImageUrl || imageUrl) ? (
-                      <div className={`border border-neutral-300 overflow-hidden bg-white inline-block shadow-sm ${
-                        (slot === 'in_article' && mobileSizeFormat === '16:9') ? 'aspect-16/9 w-full max-w-[340px]' : ''
-                      }`}>
-                        <a
-                          href={linkUrl || '#'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block group relative w-full h-full"
-                        >
-                          <img
-                            src={mobileImageUrl || imageUrl}
-                            alt={name}
-                            className={`w-full ${(slot === 'in_article' && mobileSizeFormat === '16:9') ? 'h-full object-cover' : 'w-[300px] h-[250px] object-cover'}`}
-                          />
-                          <div className="absolute top-1 right-1 p-1 bg-neutral-900/70 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity">
-                            <ExternalLink className="w-3 h-3" />
-                          </div>
-                        </a>
-                      </div>
-                    ) : (
-                      <div className="p-8 text-neutral-400 text-xs font-sans">
-                        No Mobile Banner image uploaded yet.
-                      </div>
-                    )
-                  ) : (mobileHtmlCode || htmlCode) ? (
-                    <div
-                      className="border border-neutral-300 bg-white p-4 rounded overflow-hidden shadow-sm inline-block w-[300px]"
-                      dangerouslySetInnerHTML={{ __html: mobileHtmlCode || htmlCode }}
-                    />
-                  ) : (
-                    <div className="p-8 text-neutral-400 text-xs font-sans">
-                      No Mobile HTML code entered yet.
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Modal Actions */}
-            <div className="flex items-center justify-between pt-2">
-              {linkUrl && (
-                <a
-                  href={linkUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-bold text-neutral-700 hover:text-neutral-950 underline inline-flex items-center gap-1"
-                >
-                  <span>Test Destination Link</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              )}
-              <button
-                type="button"
-                onClick={() => setPreviewModalOpen(false)}
-                className="ml-auto px-5 py-2.5 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold rounded-xl cursor-pointer"
-              >
-                Close Preview
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CampaignPreviewModal
+        isOpen={previewModalOpen}
+        onClose={() => setPreviewModalOpen(false)}
+        name={name}
+        companyName={companyName}
+        slot={slot}
+        customWidth={customWidth}
+        customHeight={customHeight}
+        sizeFormat={sizeFormat}
+        mobileSizeFormat={mobileSizeFormat}
+        previewTab={previewTab}
+        setPreviewTab={setPreviewTab}
+        type={type}
+        imageUrl={imageUrl}
+        mobileImageUrl={mobileImageUrl}
+        linkUrl={linkUrl}
+        htmlCode={htmlCode}
+        mobileHtmlCode={mobileHtmlCode}
+      />
     </div>
   );
 }

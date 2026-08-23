@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Check, Tag, User, Shield, AlertCircle } from 'lucide-react';
 import { AuthorItem, CmsUserItem } from '@/lib/db/types';
+import { useCmsAuth } from '@/components/auth/CmsAuthGuard';
 import CategoriesSettingsTab from './settings/CategoriesSettingsTab';
 import AuthorsSettingsTab from './settings/AuthorsSettingsTab';
 import AuthorEditModal from './settings/AuthorEditModal';
@@ -16,10 +17,39 @@ interface CmsSettingsViewProps {
 type SettingsSection = 'categories' | 'authors' | 'users';
 
 export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewProps) {
+  const { user: authUser } = useCmsAuth();
+
+  // Robust client-side & auth context role detection (Editor = 'editor')
+  const [currentRole, setCurrentRole] = useState<string>('admin');
+
+  useEffect(() => {
+    let detectedRole = authUser?.role;
+    if (!detectedRole && typeof window !== 'undefined') {
+      try {
+        const local = localStorage.getItem('mynews_cms_user');
+        if (local) {
+          const parsed = JSON.parse(local);
+          if (parsed?.role) detectedRole = parsed.role;
+        }
+      } catch {}
+    }
+    setCurrentRole((detectedRole || 'admin').toLowerCase());
+  }, [authUser]);
+
+  // Only 'admin' role can access the Team & User Access tab
+  const canAccessUsers = currentRole === 'admin';
+
   const [activeSection, setActiveSection] = useState<SettingsSection>('categories');
   const [loading, setLoading] = useState<boolean>(true);
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // If a non-admin (e.g. editor) is on or tries to navigate to users, immediately fallback to categories
+  useEffect(() => {
+    if (!canAccessUsers && activeSection === 'users') {
+      setActiveSection('categories');
+    }
+  }, [canAccessUsers, activeSection]);
 
   // Categories Data
   const [categories, setCategories] = useState<string[]>([]);
@@ -185,18 +215,21 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
     handleSaveAll(categories, updated, users);
   };
 
-  // User Actions
+  // User Actions (Admin Only)
   const handleOpenAddUser = () => {
+    if (!canAccessUsers) return;
     setEditingUser(null);
     setIsAddUserModalOpen(true);
   };
 
   const handleOpenEditUser = (user: CmsUserItem) => {
+    if (!canAccessUsers) return;
     setEditingUser(user);
     setIsAddUserModalOpen(true);
   };
 
   const handleSaveUserModal = (savedUser: CmsUserItem) => {
+    if (!canAccessUsers) return;
     let updatedUsers: CmsUserItem[];
     const exists = users.find((u) => u.id === savedUser.id);
     if (exists) {
@@ -209,7 +242,7 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
   };
 
   const handleDeleteUser = (id: string) => {
-    if (users.length <= 1) return;
+    if (!canAccessUsers || users.length <= 1) return;
     const updatedUsers = users.filter((u) => u.id !== id);
     setUsers(updatedUsers);
     handleSaveAll(categories, authors, updatedUsers);
@@ -301,29 +334,32 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveSection('users')}
-            className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer text-left ${
-              activeSection === 'users'
-                ? 'bg-neutral-950 text-white shadow-xs'
-                : 'text-neutral-700 hover:bg-neutral-100'
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <Shield className="w-4 h-4" />
-              <span>Team &amp; User Access</span>
-            </div>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+          {/* Team & User Access is ONLY accessible to Admin role */}
+          {canAccessUsers && (
+            <button
+              type="button"
+              onClick={() => setActiveSection('users')}
+              className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer text-left ${
                 activeSection === 'users'
-                  ? 'bg-neutral-800 text-white'
-                  : 'bg-neutral-100 text-neutral-600'
+                  ? 'bg-neutral-950 text-white shadow-xs'
+                  : 'text-neutral-700 hover:bg-neutral-100'
               }`}
             >
-              {users.length}
-            </span>
-          </button>
+              <div className="flex items-center gap-2.5">
+                <Shield className="w-4 h-4" />
+                <span>Team &amp; User Access</span>
+              </div>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                  activeSection === 'users'
+                    ? 'bg-neutral-800 text-white'
+                    : 'bg-neutral-100 text-neutral-600'
+                }`}
+              >
+                {users.length}
+              </span>
+            </button>
+          )}
         </aside>
 
         {/* RIGHT CONTENT */}
@@ -346,7 +382,7 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
             />
           )}
 
-          {activeSection === 'users' && (
+          {activeSection === 'users' && canAccessUsers && (
             <UsersSettingsTab
               users={users}
               onAddUser={handleOpenAddUser}
@@ -371,13 +407,15 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
         onSave={handleSaveAuthorModal}
       />
 
-      {/* USER MODAL */}
-      <UserEditModal
-        isOpen={isAddUserModalOpen}
-        onClose={() => setIsAddUserModalOpen(false)}
-        initialUser={editingUser}
-        onSave={handleSaveUserModal}
-      />
+      {/* USER MODAL (Admin Only) */}
+      {canAccessUsers && (
+        <UserEditModal
+          isOpen={isAddUserModalOpen}
+          onClose={() => setIsAddUserModalOpen(false)}
+          initialUser={editingUser}
+          onSave={handleSaveUserModal}
+        />
+      )}
     </div>
   );
 }

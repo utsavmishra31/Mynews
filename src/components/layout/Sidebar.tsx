@@ -32,7 +32,7 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
 
   // Role Permissions
   // - author: dashboard, stories, create-story, live
-  // - editor (Manager): dashboard, stories (edit old), layout, campaigns, surveys, settings, live
+  // - editor: dashboard, stories (edit old), layout, campaigns, surveys, settings, live
   // - admin: all pages
   const canAccessDashboard = true;
   const canAccessStories = true;
@@ -230,7 +230,7 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
             </p>
           </div>
           <span className="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wide bg-neutral-950 text-white shrink-0">
-            {role === 'editor' ? 'MANAGER' : role.toUpperCase()}
+            {role.toUpperCase()}
           </span>
         </div>
 

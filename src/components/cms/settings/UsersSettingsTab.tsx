@@ -80,7 +80,7 @@ export default function UsersSettingsTab({
                     }`}
                   >
                     <Shield className="w-3 h-3" />
-                    <span>{user.role === 'editor' ? 'manager' : user.role}</span>
+                    <span>{user.role}</span>
                   </span>
                 </td>
 

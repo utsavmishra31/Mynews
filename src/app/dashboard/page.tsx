@@ -19,7 +19,7 @@ function DashboardContent() {
 
   // Role permissions
   // - author: dashboard, stories, create-story, live (NO layout, NO campaigns, NO settings)
-  // - manager (editor): dashboard, stories, create-story, layout, campaigns, settings, live
+  // - editor: dashboard, stories, create-story, layout, campaigns, settings, live
   // - admin: all pages
   const canAccessLayout = role === 'admin' || role === 'editor';
   const canAccessCampaigns = role === 'admin' || role === 'editor';
@@ -53,7 +53,7 @@ function DashboardContent() {
     checkDb();
   }, []);
 
-  // Full-screen Puck layout builder (Manager & Admin only)
+  // Full-screen Puck layout builder (Editor & Admin only)
   if (currentTab === 'layout' && canAccessLayout) {
     return (
       <LayoutEditorView
@@ -85,7 +85,7 @@ function DashboardContent() {
     );
   }
 
-  // Full-screen Campaign Editor Page (Manager & Admin only)
+  // Full-screen Campaign Editor Page (Editor & Admin only)
   if (currentTab === 'create-campaign' && canAccessCampaigns) {
     return (
       <CampaignEditorView

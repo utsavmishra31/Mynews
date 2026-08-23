@@ -149,7 +149,7 @@ export default function UserEditModal({
               className="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl text-xs font-semibold text-neutral-900 focus:outline-hidden focus:ring-2 focus:ring-neutral-950 cursor-pointer"
             >
               <option value="author">Author (Dashboard, All Stories, Create Story)</option>
-              <option value="editor">Manager (Campaigns, Edit Stories, Puck Layouts, Settings)</option>
+              <option value="editor">Editor (Campaigns, Edit Stories, Puck Layouts, Settings)</option>
               <option value="admin">Admin (Full Access to Everything)</option>
             </select>
           </div>

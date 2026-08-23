@@ -12,7 +12,7 @@ function CreateStoryContent() {
   const role = user?.role || 'admin';
   const [editorInitialPath, setEditorInitialPath] = useState<string | null>(null);
 
-  // Manager is not allowed to create brand new stories (can only edit existing stories)
+  // Editor is not allowed to create brand new stories (can only edit existing stories)
   useEffect(() => {
     if (role === 'editor') {
       router.push('/stories');

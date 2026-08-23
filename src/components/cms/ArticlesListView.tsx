@@ -433,7 +433,7 @@ export default function ArticlesListView({
                     <span>{article.status === 'draft' ? 'Edit & Publish' : 'Edit'}</span>
                   </button>
 
-                  {/* Open in Puck (Manager & Admin only) */}
+                  {/* Open in Puck (Editor & Admin only) */}
                   {canAccessLayout && onOpenPuckEditor && (
                     <button
                       onClick={() => onOpenPuckEditor(article.slug)}
