@@ -12,16 +12,18 @@ import { ArticleRecord, PuckPageRecord, CmsSettingsRecord } from './types';
 // AWS DynamoDB Adapter (25 GB Free Forever Provisioned Mode)
 // ==============================================================================
 
-const TABLE_PREFIX = process.env.AWS_DYNAMODB_TABLE_PREFIX || 'mynews';
-export const ARTICLES_TABLE = `${TABLE_PREFIX}-articles`;
-export const PUCK_PAGES_TABLE = `${TABLE_PREFIX}-puck-pages`;
-export const SETTINGS_TABLE = `${TABLE_PREFIX}-settings`;
+export const ARTICLES_TABLE = process.env.DYNAMO_ARTICLES_TABLE_NAME || 'mynews-articles';
+export const PUCK_PAGES_TABLE = process.env.DYNAMO_PAGEBUILDER_TABLE_NAME || 'mynews-puck-pages';
+export const SETTINGS_TABLE = process.env.DYNAMO_SETTINGS_TABLE_NAME || 'mynews-settings';
 
 let docClientInstance: DynamoDBDocumentClient | null = null;
 
 export function isDynamoConfigured(): boolean {
   return Boolean(
-    (process.env.AWS_DYNAMODB_TABLE_PREFIX || process.env.USE_DYNAMODB === 'true') &&
+    (process.env.DYNAMO_ARTICLES_TABLE_NAME ||
+      process.env.DYNAMO_PAGEBUILDER_TABLE_NAME ||
+      process.env.DYNAMO_SETTINGS_TABLE_NAME ||
+      process.env.USE_DYNAMODB === 'true') &&
     (process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION)
   );
 }

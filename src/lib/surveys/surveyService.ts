@@ -17,8 +17,7 @@ import {
   validateAnswer,
 } from './types';
 
-const TABLE_PREFIX = process.env.AWS_DYNAMODB_TABLE_PREFIX || 'mynews';
-export const SURVEYS_TABLE = process.env.AWS_DYNAMO_SURVEY_TABLE_NAME || `${TABLE_PREFIX}-surveys`;
+export const SURVEYS_TABLE = process.env.DYNAMO_SURVEY_TABLE_NAME || 'mynews-surveys';
 
 // ─── In-Memory Store for Zero-Config / Development ───────────────────────────
 

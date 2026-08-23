@@ -17,7 +17,11 @@ let sesClientInstance: SESClient | null = null;
 
 function getSesClient(): SESClient | null {
   const region = process.env.AWS_SES_REGION || process.env.AWS_REGION || 'us-east-1';
-  if (!process.env.AWS_ACCESS_KEY_ID && !process.env.AWS_REGION && !process.env.AWS_SES_SENDER_EMAIL) {
+  if (
+    !process.env.AWS_ACCESS_KEY_ID &&
+    !process.env.AWS_REGION &&
+    !process.env.AWS_SES_SENDER_EMAIL
+  ) {
     return null;
   }
 
@@ -38,7 +42,7 @@ function getSesClient(): SESClient | null {
 export async function sendSurveyInvitations(params: SendSurveyEmailParams): Promise<SendSurveyEmailResult> {
   const { emails, surveyUrl, surveyTitle } = params;
   const siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'MyNews';
-  const senderEmail = process.env.AWS_SES_SENDER_EMAIL || process.env.SES_SENDER_EMAIL || 'editorial@mynews.com';
+  const senderEmail = process.env.AWS_SES_SENDER_EMAIL || 'editorial@mynews.com';
 
   const uniqueEmails = [...new Set(emails.map((e) => e.trim().toLowerCase()))].filter(Boolean);
   if (uniqueEmails.length === 0) {
