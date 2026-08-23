@@ -41,7 +41,7 @@ export default function CategoriesSettingsTab({
           <div className="flex items-center gap-2">
             <Tag className="w-4 h-4 text-neutral-800" />
             <h2 className="text-base font-bold text-neutral-950">
-              Editorial Desks &amp; Categories Table
+              Categories Table
             </h2>
           </div>
           <p className="text-xs text-neutral-500 mt-0.5">
@@ -81,7 +81,7 @@ export default function CategoriesSettingsTab({
           <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 font-bold uppercase tracking-wider text-[10px]">
             <tr>
               <th className="py-3.5 px-4 w-16">#</th>
-              <th className="py-3.5 px-4">Desk / Category Name</th>
+              <th className="py-3.5 px-4">Category Name</th>
               <th className="py-3.5 px-4">Badge Preview</th>
               <th className="py-3.5 px-4 text-right">Actions</th>
             </tr>

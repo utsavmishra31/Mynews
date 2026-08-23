@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import CmsAuthGuard, { useCmsAuth } from '@/components/auth/CmsAuthGuard';
 import Sidebar, { NavTab } from '@/components/layout/Sidebar';
 import DashboardView from '@/components/dashboard/DashboardView';
 import LayoutEditorView from '@/components/dashboard/LayoutEditorView';
@@ -10,12 +12,31 @@ import CmsSettingsView from '@/components/cms/CmsSettingsView';
 import CampaignsManagerView from '@/components/cms/CampaignsManagerView';
 import CampaignEditorView from '@/components/cms/CampaignEditorView';
 
-export default function DashboardCmsPage() {
+function DashboardContent() {
+  const router = useRouter();
+  const { user } = useCmsAuth();
+  const role = user?.role || 'admin';
+
+  // Role permissions
+  // - author: dashboard, stories, create-story, live (NO layout, NO campaigns, NO settings)
+  // - manager (editor): dashboard, stories, create-story, layout, campaigns, settings, live
+  // - admin: all pages
+  const canAccessLayout = role === 'admin' || role === 'editor';
+  const canAccessCampaigns = role === 'admin' || role === 'editor';
+  const canAccessSettings = role === 'admin' || role === 'editor';
+
   const [currentTab, setCurrentTab] = useState<NavTab | 'create-campaign'>('dashboard');
   const [editorInitialPath, setEditorInitialPath] = useState<string>('home');
   const [editingStorySlug, setEditingStorySlug] = useState<string | null>(null);
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
   const [isDbActive, setIsDbActive] = useState<boolean>(false);
+
+  useEffect(() => {
+    // If author tries to access restricted tabs, fallback to dashboard
+    if (role === 'author' && (currentTab === 'layout' || currentTab === 'campaigns' || currentTab === 'create-campaign' || currentTab === 'settings')) {
+      setCurrentTab('dashboard');
+    }
+  }, [role, currentTab]);
 
   useEffect(() => {
     async function checkDb() {
@@ -32,8 +53,8 @@ export default function DashboardCmsPage() {
     checkDb();
   }, []);
 
-  // Full-screen Puck layout builder
-  if (currentTab === 'layout') {
+  // Full-screen Puck layout builder (Manager & Admin only)
+  if (currentTab === 'layout' && canAccessLayout) {
     return (
       <LayoutEditorView
         initialPath={editorInitialPath}
@@ -52,16 +73,20 @@ export default function DashboardCmsPage() {
           setCurrentTab('stories');
         }}
         onOpenPuckEditor={(slug) => {
-          setEditorInitialPath(slug);
-          setCurrentTab('layout');
+          if (canAccessLayout) {
+            setEditorInitialPath(slug);
+            setCurrentTab('layout');
+          }
         }}
-        onOpenSettings={() => setCurrentTab('settings')}
+        onOpenSettings={() => {
+          if (canAccessSettings) setCurrentTab('settings');
+        }}
       />
     );
   }
 
-  // Full-screen Campaign Editor Page
-  if (currentTab === 'create-campaign') {
+  // Full-screen Campaign Editor Page (Manager & Admin only)
+  if (currentTab === 'create-campaign' && canAccessCampaigns) {
     return (
       <CampaignEditorView
         initialCampaignId={editingCampaignId}
@@ -79,9 +104,16 @@ export default function DashboardCmsPage() {
       <Sidebar
         currentTab={currentTab as NavTab}
         onSelectTab={(tab) => {
+          if (tab === 'layout' && !canAccessLayout) return;
+          if (tab === 'campaigns') {
+            if (!canAccessCampaigns) return;
+            router.push('/campaigns');
+            return;
+          }
+          if (tab === 'settings' && !canAccessSettings) return;
+
           if (tab === 'layout') setEditorInitialPath('home');
           if (tab === 'create-story') setEditingStorySlug(null);
-          if (tab === 'campaigns') setEditingCampaignId(null);
           setCurrentTab(tab);
         }}
         isDbActive={isDbActive}
@@ -92,8 +124,10 @@ export default function DashboardCmsPage() {
         {currentTab === 'dashboard' && (
           <DashboardView
             onOpenLayout={(initialPath = 'home') => {
-              setEditorInitialPath(initialPath);
-              setCurrentTab('layout');
+              if (canAccessLayout) {
+                setEditorInitialPath(initialPath);
+                setCurrentTab('layout');
+              }
             }}
             onNavigateToStories={() => setCurrentTab('stories')}
             onNavigateToCreateStory={(slug?: string) => {
@@ -115,13 +149,15 @@ export default function DashboardCmsPage() {
               setCurrentTab('create-story');
             }}
             onOpenPuckEditor={(slug) => {
-              setEditorInitialPath(slug);
-              setCurrentTab('layout');
+              if (canAccessLayout) {
+                setEditorInitialPath(slug);
+                setCurrentTab('layout');
+              }
             }}
           />
         )}
 
-        {currentTab === 'campaigns' && (
+        {currentTab === 'campaigns' && canAccessCampaigns && (
           <CampaignsManagerView
             onCreateNew={() => {
               setEditingCampaignId(null);
@@ -137,7 +173,7 @@ export default function DashboardCmsPage() {
           />
         )}
 
-        {currentTab === 'settings' && (
+        {currentTab === 'settings' && canAccessSettings && (
           <CmsSettingsView
             onSettingsUpdated={() => {
               console.log('Settings updated');
@@ -146,5 +182,13 @@ export default function DashboardCmsPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function DashboardCmsPage() {
+  return (
+    <CmsAuthGuard>
+      <DashboardContent />
+    </CmsAuthGuard>
   );
 }

@@ -18,14 +18,15 @@ import {
   Sparkles
 } from 'lucide-react';
 import Link from 'next/link';
-import { getArticleHref } from '@/lib/articlesData';
+import { getArticleHref, Article } from '@/lib/articlesData';
 import { ArticleRecord } from '@/lib/db/types';
 import { formatPublishTime } from '@/lib/dateUtils';
+import { useCmsAuth } from '@/components/auth/CmsAuthGuard';
 
 interface ArticlesListViewProps {
   onCreateNew: () => void;
   onEditArticle: (slug: string) => void;
-  onOpenPuckEditor: (slug: string) => void;
+  onOpenPuckEditor?: (slug: string) => void;
 }
 
 const CATEGORY_TABS = [
@@ -36,7 +37,13 @@ const CATEGORY_TABS = [
   'Business',
   'Environment',
   'Innovation',
+  'Food Tech',
   'Deep Dive',
+  'Security',
+  'Transport',
+  'Architecture',
+  'Politics',
+  'Markets',
 ];
 
 export default function ArticlesListView({
@@ -44,7 +51,11 @@ export default function ArticlesListView({
   onEditArticle,
   onOpenPuckEditor,
 }: ArticlesListViewProps) {
-  const [articles, setArticles] = useState<ArticleRecord[]>([]);
+  const { user } = useCmsAuth();
+  const role = user?.role || 'admin';
+  const canCreate = role !== 'editor';
+  const canAccessLayout = role === 'admin' || role === 'editor';
+  const [articles, setArticles] = useState<Article[]>([]);
   const [allMasterArticles, setAllMasterArticles] = useState<ArticleRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -143,12 +154,14 @@ export default function ArticlesListView({
             </h1>
           </div>
 
-          <button
-            onClick={onCreateNew}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold transition-all cursor-pointer shadow-xs shrink-0 self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4" /> Create New Story
-          </button>
+          {canCreate && (
+            <button
+              onClick={onCreateNew}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold transition-all cursor-pointer shadow-xs shrink-0 self-start sm:self-auto"
+            >
+              <Plus className="w-4 h-4" /> Create New Story
+            </button>
+          )}
         </div>
 
         {/* Quick Stats Bar (Clean Monochromatic Cards) */}
@@ -291,7 +304,7 @@ export default function ArticlesListView({
         {/* Category Pills */}
         <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-neutral-100">
           <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 mr-2">
-            Desk:
+            Category:
           </span>
           {CATEGORY_TABS.map((tab) => (
             <button
@@ -327,12 +340,14 @@ export default function ArticlesListView({
                 ? 'Save your upcoming stories as drafts from the editor to review and publish them later.'
                 : 'Try adjusting your search criteria or create your first story now.'}
             </p>
-            <button
-              onClick={onCreateNew}
-              className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-950 text-white text-xs font-bold hover:bg-neutral-800 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" /> Create Story
-            </button>
+            {canCreate && (
+              <button
+                onClick={onCreateNew}
+                className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-neutral-950 text-white text-xs font-bold hover:bg-neutral-800 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Create Story
+              </button>
+            )}
           </div>
         ) : (
           <div className="divide-y divide-neutral-200">
@@ -418,15 +433,17 @@ export default function ArticlesListView({
                     <span>{article.status === 'draft' ? 'Edit & Publish' : 'Edit'}</span>
                   </button>
 
-                  {/* Open in Puck */}
-                  <button
-                    onClick={() => onOpenPuckEditor(article.slug)}
-                    className="p-2 rounded-lg border border-neutral-300 hover:bg-neutral-100 text-neutral-800 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                    title="Customize Visual Layout in Puck"
-                  >
-                    <Layers className="w-3.5 h-3.5 text-neutral-600" />
-                    <span className="hidden sm:inline">Puck</span>
-                  </button>
+                  {/* Open in Puck (Manager & Admin only) */}
+                  {canAccessLayout && onOpenPuckEditor && (
+                    <button
+                      onClick={() => onOpenPuckEditor(article.slug)}
+                      className="p-2 rounded-lg border border-neutral-300 hover:bg-neutral-100 text-neutral-800 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                      title="Customize Visual Layout in Puck"
+                    >
+                      <Layers className="w-3.5 h-3.5 text-neutral-600" />
+                      <span className="hidden sm:inline">Puck</span>
+                    </button>
+                  )}
 
                   {/* Delete */}
                   <button

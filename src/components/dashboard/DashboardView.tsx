@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { ARTICLES_DATA, getArticleHref } from '@/lib/articlesData';
+import { useCmsAuth } from '@/components/auth/CmsAuthGuard';
 
 interface DashboardViewProps {
   onOpenLayout: (initialPath?: string) => void;
@@ -21,6 +22,9 @@ export default function DashboardView({
   onNavigateToStories,
   onNavigateToCreateStory,
 }: DashboardViewProps) {
+  const { user } = useCmsAuth();
+  const canCreate = (user?.role || 'admin') !== 'editor';
+
   return (
     <div className="p-6 sm:p-10 max-w-7xl mx-auto space-y-8 bg-neutral-50 min-h-screen text-neutral-900 font-serif">
       {/* Header Banner */}
@@ -36,7 +40,7 @@ export default function DashboardView({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0 font-sans">
-            {onNavigateToCreateStory && (
+            {canCreate && onNavigateToCreateStory && (
               <button
                 onClick={() => onNavigateToCreateStory()}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold transition-all cursor-pointer shadow-xs"

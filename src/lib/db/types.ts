@@ -68,10 +68,21 @@ export interface AdCampaignItem {
 
 export type CampaignRecord = AdCampaignItem;
 
+export interface CmsUserItem {
+  id: string;
+  name: string;
+  email: string;
+  password?: string;
+  role: 'admin' | 'editor' | 'author';
+  avatar?: string;
+  createdAt?: string;
+}
+
 export interface CmsSettingsRecord {
   id?: string;
   categories: string[];
   authors: AuthorItem[];
   campaigns?: AdCampaignItem[];
+  users?: CmsUserItem[];
   updatedAt?: string;
 }

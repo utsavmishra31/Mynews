@@ -66,7 +66,7 @@ export default function StoryMetadataPanel({
         <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
           <div className="flex items-center gap-2">
             <Tag className="w-4 h-4 text-neutral-800" />
-            <h3 className="font-bold text-sm text-neutral-950">Editorial Category Desk</h3>
+            <h3 className="font-bold text-sm text-neutral-950">Editorial Category</h3>
           </div>
           {onOpenSettings && (
             <button
@@ -82,7 +82,7 @@ export default function StoryMetadataPanel({
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-neutral-700">Category Desk</label>
+          <label className="block text-xs font-bold text-neutral-700">Category</label>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -110,7 +110,7 @@ export default function StoryMetadataPanel({
               <span>Featured Top Story</span>
             </div>
             <p className="text-[11px] text-neutral-500">
-              Pin to top headline lead slot on home page &amp; category desk.
+              Pin to top headline lead slot on home page &amp; category page.
             </p>
           </div>
         </label>
@@ -137,7 +137,7 @@ export default function StoryMetadataPanel({
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-neutral-700">Select Staff Journalist</label>
+          <label className="block text-xs font-bold text-neutral-700">Select Staff Author</label>
           <select
             value={selectedAuthorId}
             onChange={(e) => handleAuthorChange(e.target.value)}

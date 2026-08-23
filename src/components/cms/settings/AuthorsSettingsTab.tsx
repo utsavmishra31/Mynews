@@ -25,11 +25,11 @@ export default function AuthorsSettingsTab({
           <div className="flex items-center gap-2">
             <User className="w-4 h-4 text-neutral-800" />
             <h2 className="text-base font-bold text-neutral-950">
-              Staff Authors &amp; Journalists Table
+              Staff Authors Table
             </h2>
           </div>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Add, edit, or delete journalists and authors shown in the Story Creator Author dropdown.
+            Add, edit, or delete authors shown in the Story Creator Author dropdown.
           </p>
         </div>
 

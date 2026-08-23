@@ -1,17 +1,19 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Check, Tag, User, AlertCircle } from 'lucide-react';
-import { AuthorItem } from '@/lib/db/types';
+import { Check, Tag, User, Shield, AlertCircle } from 'lucide-react';
+import { AuthorItem, CmsUserItem } from '@/lib/db/types';
 import CategoriesSettingsTab from './settings/CategoriesSettingsTab';
 import AuthorsSettingsTab from './settings/AuthorsSettingsTab';
 import AuthorEditModal from './settings/AuthorEditModal';
+import UsersSettingsTab from './settings/UsersSettingsTab';
+import UserEditModal from './settings/UserEditModal';
 
 interface CmsSettingsViewProps {
   onSettingsUpdated?: () => void;
 }
 
-type SettingsSection = 'categories' | 'authors';
+type SettingsSection = 'categories' | 'authors' | 'users';
 
 export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewProps) {
   const [activeSection, setActiveSection] = useState<SettingsSection>('categories');
@@ -26,6 +28,20 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
   const [authors, setAuthors] = useState<AuthorItem[]>([]);
   const [isAddAuthorModalOpen, setIsAddAuthorModalOpen] = useState<boolean>(false);
   const [editingAuthor, setEditingAuthor] = useState<AuthorItem | null>(null);
+
+  // Users Data
+  const [users, setUsers] = useState<CmsUserItem[]>([
+    {
+      id: 'user-1',
+      name: 'Utsav Mishra',
+      email: 'utsav@gmail.com',
+      password: '12345678',
+      role: 'admin',
+      createdAt: new Date().toISOString(),
+    },
+  ]);
+  const [isAddUserModalOpen, setIsAddUserModalOpen] = useState<boolean>(false);
+  const [editingUser, setEditingUser] = useState<CmsUserItem | null>(null);
 
   // New Author Form State
   const [authorName, setAuthorName] = useState<string>('');
@@ -42,6 +58,9 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
       if (data.status === 'success' && data.settings) {
         setCategories(data.settings.categories || []);
         setAuthors(data.settings.authors || []);
+        if (Array.isArray(data.settings.users) && data.settings.users.length > 0) {
+          setUsers(data.settings.users);
+        }
       }
     } catch (e) {
       console.error('Failed to load settings:', e);
@@ -56,13 +75,15 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
 
   const handleSaveAll = async (
     customCategories?: string[],
-    customAuthors?: AuthorItem[]
+    customAuthors?: AuthorItem[],
+    customUsers?: CmsUserItem[]
   ) => {
     setSaveSuccess(false);
     setErrorMessage(null);
 
     const categoriesToSave = (customCategories || categories).filter((c) => Boolean(c.trim()));
     const authorsToSave = (customAuthors || authors).filter((a) => Boolean(a.name.trim()));
+    const usersToSave = customUsers || users;
 
     try {
       const res = await fetch('/api/settings', {
@@ -71,6 +92,7 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
         body: JSON.stringify({
           categories: categoriesToSave,
           authors: authorsToSave,
+          users: usersToSave,
         }),
       });
       const data = await res.json();
@@ -92,7 +114,7 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
     if (!categories.includes(newCat)) {
       const updated = [...categories, newCat];
       setCategories(updated);
-      handleSaveAll(updated, authors);
+      handleSaveAll(updated, authors, users);
     }
   };
 
@@ -100,13 +122,13 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
     const updated = [...categories];
     updated[index] = newVal;
     setCategories(updated);
-    handleSaveAll(updated, authors);
+    handleSaveAll(updated, authors, users);
   };
 
   const handleDeleteCategory = (catToDelete: string) => {
     const updated = categories.filter((c) => c !== catToDelete);
     setCategories(updated);
-    handleSaveAll(updated, authors);
+    handleSaveAll(updated, authors, users);
   };
 
   // Author Actions
@@ -154,13 +176,43 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
     setAuthors(updatedAuthors);
     setIsAddAuthorModalOpen(false);
     setEditingAuthor(null);
-    handleSaveAll(categories, updatedAuthors);
+    handleSaveAll(categories, updatedAuthors, users);
   };
 
   const handleDeleteAuthor = (id: string) => {
     const updated = authors.filter((a) => a.id !== id);
     setAuthors(updated);
-    handleSaveAll(categories, updated);
+    handleSaveAll(categories, updated, users);
+  };
+
+  // User Actions
+  const handleOpenAddUser = () => {
+    setEditingUser(null);
+    setIsAddUserModalOpen(true);
+  };
+
+  const handleOpenEditUser = (user: CmsUserItem) => {
+    setEditingUser(user);
+    setIsAddUserModalOpen(true);
+  };
+
+  const handleSaveUserModal = (savedUser: CmsUserItem) => {
+    let updatedUsers: CmsUserItem[];
+    const exists = users.find((u) => u.id === savedUser.id);
+    if (exists) {
+      updatedUsers = users.map((u) => (u.id === savedUser.id ? savedUser : u));
+    } else {
+      updatedUsers = [...users, savedUser];
+    }
+    setUsers(updatedUsers);
+    handleSaveAll(categories, authors, updatedUsers);
+  };
+
+  const handleDeleteUser = (id: string) => {
+    if (users.length <= 1) return;
+    const updatedUsers = users.filter((u) => u.id !== id);
+    setUsers(updatedUsers);
+    handleSaveAll(categories, authors, updatedUsers);
   };
 
   if (loading) {
@@ -180,7 +232,7 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
       {saveSuccess && (
         <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold flex items-center gap-2 shadow-xs">
           <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Dropdown settings saved successfully! Story editor dropdowns are fully updated.</span>
+          <span>Settings and user records saved successfully!</span>
         </div>
       )}
 
@@ -197,7 +249,7 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
         <aside className="lg:col-span-3 bg-white border border-neutral-200 rounded-2xl p-4 shadow-xs space-y-2">
           <div className="px-3 py-2 border-b border-neutral-100 mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">
-              Dropdown Sections
+              Configuration Sections
             </span>
           </div>
 
@@ -212,7 +264,7 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
           >
             <div className="flex items-center gap-2.5">
               <Tag className="w-4 h-4" />
-              <span>Categories / Desks</span>
+              <span>Categories</span>
             </div>
             <span
               className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
@@ -236,7 +288,7 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
           >
             <div className="flex items-center gap-2.5">
               <User className="w-4 h-4" />
-              <span>Authors &amp; Journalists</span>
+              <span>Authors</span>
             </div>
             <span
               className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
@@ -246,6 +298,30 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
               }`}
             >
               {authors.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSection('users')}
+            className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer text-left ${
+              activeSection === 'users'
+                ? 'bg-neutral-950 text-white shadow-xs'
+                : 'text-neutral-700 hover:bg-neutral-100'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <Shield className="w-4 h-4" />
+              <span>Team &amp; User Access</span>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                activeSection === 'users'
+                  ? 'bg-neutral-800 text-white'
+                  : 'bg-neutral-100 text-neutral-600'
+              }`}
+            >
+              {users.length}
             </span>
           </button>
         </aside>
@@ -269,10 +345,19 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
               onDeleteAuthor={handleDeleteAuthor}
             />
           )}
+
+          {activeSection === 'users' && (
+            <UsersSettingsTab
+              users={users}
+              onAddUser={handleOpenAddUser}
+              onEditUser={handleOpenEditUser}
+              onDeleteUser={handleDeleteUser}
+            />
+          )}
         </main>
       </div>
 
-      {/* MODAL */}
+      {/* AUTHOR MODAL */}
       <AuthorEditModal
         isOpen={isAddAuthorModalOpen}
         onClose={() => setIsAddAuthorModalOpen(false)}
@@ -284,6 +369,14 @@ export default function CmsSettingsView({ onSettingsUpdated }: CmsSettingsViewPr
         authorAvatar={authorAvatar}
         setAuthorAvatar={setAuthorAvatar}
         onSave={handleSaveAuthorModal}
+      />
+
+      {/* USER MODAL */}
+      <UserEditModal
+        isOpen={isAddUserModalOpen}
+        onClose={() => setIsAddUserModalOpen(false)}
+        initialUser={editingUser}
+        onSave={handleSaveUserModal}
       />
     </div>
   );

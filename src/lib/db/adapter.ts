@@ -345,6 +345,16 @@ export const dbAdapter = {
           createdAt: new Date().toISOString(),
         },
       ],
+      users: [
+        {
+          id: 'user-1',
+          name: 'Utsav Mishra',
+          email: 'utsav@gmail.com',
+          password: '12345678',
+          role: 'admin',
+          createdAt: new Date().toISOString(),
+        },
+      ],
     };
 
     if (isDynamoConfigured()) {

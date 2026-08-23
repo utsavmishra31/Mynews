@@ -1,15 +1,25 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import CmsAuthGuard, { useCmsAuth } from '@/components/auth/CmsAuthGuard';
 import Sidebar, { NavTab } from '@/components/layout/Sidebar';
 import CampaignsManagerView from '@/components/cms/CampaignsManagerView';
 import CampaignEditorView from '@/components/cms/CampaignEditorView';
 import { useRouter } from 'next/navigation';
 
-export default function CampaignsPage() {
+function CampaignsContent() {
+  const { user } = useCmsAuth();
+  const role = user?.role || 'admin';
+  const router = useRouter();
+
+  useEffect(() => {
+    if (role === 'author') {
+      router.push('/dashboard');
+    }
+  }, [role, router]);
+
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
-  const router = useRouter();
 
   if (isEditing) {
     return (
@@ -46,8 +56,19 @@ export default function CampaignsPage() {
             setEditingCampaignId(id);
             setIsEditing(true);
           }}
+          onCampaignsUpdated={() => {
+            console.log('Campaign updated');
+          }}
         />
       </main>
     </div>
+  );
+}
+
+export default function CampaignsPage() {
+  return (
+    <CmsAuthGuard>
+      <CampaignsContent />
+    </CmsAuthGuard>
   );
 }
