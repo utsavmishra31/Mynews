@@ -141,7 +141,7 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
           <span>Database</span>
         </div>
         <span className="font-bold text-neutral-900">
-          {isDbActive ? 'MongoDB' : 'In-Memory'}
+          {isDbActive ? 'DynamoDB' : 'In-Memory'}
         </span>
       </div>
     </aside>

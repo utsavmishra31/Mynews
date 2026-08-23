@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { isS3Configured, uploadMediaToS3 } from '@/lib/aws/s3Snapshot';
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,14 +20,30 @@ export async function POST(request: NextRequest) {
 
       const bytes = await file.arrayBuffer();
       const buffer = Buffer.from(bytes);
+      const fileMime = file.type || 'image/webp';
 
-      // Sanitize filename and save to public/uploads
+      // 1. Direct AWS S3 Upload if configured
+      if (isS3Configured()) {
+        try {
+          const s3Result = await uploadMediaToS3(buffer, file.name, fileMime);
+          return NextResponse.json({
+            status: 'success',
+            url: s3Result.url,
+            key: s3Result.key,
+            filename: file.name,
+            storage: 's3',
+          });
+        } catch (s3Err: any) {
+          console.warn('[Upload] S3 upload failed, falling back to local disk:', s3Err?.message);
+        }
+      }
+
+      // 2. Fallback: Save to public/uploads on local disk
       const uploadDir = path.join(process.cwd(), 'public', 'uploads');
       if (!fs.existsSync(uploadDir)) {
         fs.mkdirSync(uploadDir, { recursive: true });
       }
 
-      const ext = path.extname(file.name) || '.jpg';
       const cleanName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
       const filePath = path.join(uploadDir, cleanName);
 
@@ -37,6 +54,7 @@ export async function POST(request: NextRequest) {
         status: 'success',
         url: publicUrl,
         filename: file.name,
+        storage: 'local',
       });
     }
 

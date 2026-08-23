@@ -9,6 +9,7 @@ import {
 } from '@/lib/db/seedData';
 import { ARTICLES_DATA, buildPuckDataFromArticle, slugify } from '@/lib/articlesData';
 import { calculateReadTime } from '@/lib/dateUtils';
+import { savePuckPageSnapshot } from '@/lib/aws/s3Snapshot';
 
 export async function GET(request: NextRequest) {
   try {
@@ -356,6 +357,13 @@ export async function POST(request: NextRequest) {
     }
 
     const saved = await dbAdapter.savePuckPage(slug, pageTitle, enrichedData);
+
+    // Option B S3 Layout Snapshot Sync
+    try {
+      await savePuckPageSnapshot(slug, saved);
+    } catch (snapshotErr) {
+      console.warn('[Puck Snapshot Sync] Non-blocking warning:', snapshotErr);
+    }
 
     return NextResponse.json({
       status: 'success',

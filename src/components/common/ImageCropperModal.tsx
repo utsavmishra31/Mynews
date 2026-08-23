@@ -268,8 +268,8 @@ export default function ImageCropperModal({
             return;
           }
 
-          const file = new File([blob], `cropped-${Date.now()}.jpg`, {
-            type: 'image/jpeg',
+          const file = new File([blob], `cropped-${Date.now()}.webp`, {
+            type: 'image/webp',
           });
 
           const formData = new FormData();
@@ -285,21 +285,21 @@ export default function ImageCropperModal({
               onCropComplete(data.url);
               onClose();
             } else {
-              const dataUrl = exportCanvas.toDataURL('image/jpeg', 0.92);
+              const dataUrl = exportCanvas.toDataURL('image/webp', 0.90);
               onCropComplete(dataUrl);
               onClose();
             }
           } catch (err) {
             console.error('Upload error after crop, using dataUrl fallback:', err);
-            const dataUrl = exportCanvas.toDataURL('image/jpeg', 0.92);
+            const dataUrl = exportCanvas.toDataURL('image/webp', 0.90);
             onCropComplete(dataUrl);
             onClose();
           } finally {
             setIsProcessing(false);
           }
         },
-        'image/jpeg',
-        0.92
+        'image/webp',
+        0.90
       );
     } catch (err) {
       console.error('Error during canvas crop:', err);

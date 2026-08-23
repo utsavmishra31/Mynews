@@ -1,4 +1,4 @@
-import { isMongoConfigured, getMongoDatabase } from './mongodb';
+import { isDynamoConfigured, dynamoAdapter } from './dynamodb';
 import { INITIAL_PUCK_HOME_DATA } from './seedData';
 import { PuckPageRecord, ArticleRecord, CmsSettingsRecord } from './types';
 import { ARTICLES_DATA } from '../articlesData';
@@ -58,13 +58,9 @@ class InMemoryStore {
 
   savePuckPage(slug: string, title: string, data: Record<string, unknown>): PuckPageRecord {
     const existing = this.pages.get(slug);
-    const record: PuckPageRecord = {
-      id: existing?.id || `page-${Date.now()}`,
-      slug,
-      title,
-      data,
-      updatedAt: new Date().toISOString(),
-    };
+    const id = existing?.id || `page-${Date.now()}`;
+    const updatedAt = new Date().toISOString();
+    const record: PuckPageRecord = { id, slug, title, data, updatedAt };
     this.pages.set(slug, record);
     return record;
   }
@@ -77,57 +73,71 @@ class InMemoryStore {
     limit?: number;
     excludeSlug?: string;
   }): ArticleRecord[] {
-    let list = Array.from(this.articles.values());
+    let result = Array.from(this.articles.values());
 
     if (filter?.excludeSlug) {
-      list = list.filter((a) => a.slug !== filter.excludeSlug);
+      result = result.filter((a) => a.slug !== filter.excludeSlug);
     }
+
     if (filter?.category && filter.category !== 'All') {
-      list = list.filter((a) => a.category.toLowerCase() === filter.category!.toLowerCase());
+      const catLower = filter.category.toLowerCase();
+      result = result.filter((a) => (a.category || '').toLowerCase() === catLower);
     }
+
     if (filter?.status && filter.status !== 'all') {
-      list = list.filter((a) => a.status === filter.status);
+      result = result.filter((a) => a.status === filter.status);
     }
+
     if (filter?.isTopStory !== undefined) {
-      list = list.filter((a) => Boolean(a.isTopStory) === filter.isTopStory);
+      result = result.filter((a) => Boolean(a.isTopStory) === filter.isTopStory);
     }
+
     if (filter?.search) {
-      const q = filter.search.toLowerCase();
-      list = list.filter(
+      const query = filter.search.toLowerCase();
+      result = result.filter(
         (a) =>
-          a.title.toLowerCase().includes(q) ||
-          a.category.toLowerCase().includes(q) ||
-          a.authorName.toLowerCase().includes(q) ||
-          a.description?.toLowerCase().includes(q)
+          a.title.toLowerCase().includes(query) ||
+          a.category.toLowerCase().includes(query) ||
+          a.authorName.toLowerCase().includes(query) ||
+          (a.description && a.description.toLowerCase().includes(query))
       );
     }
 
-    // Default: Sort by updatedAt / publishedAt descending
-    list.sort((a, b) => {
-      const timeA = new Date(a.updatedAt || a.publishedAt || 0).getTime();
-      const timeB = new Date(b.updatedAt || b.publishedAt || 0).getTime();
-      return timeB - timeA;
+    // Sort latest by publishedAt/updatedAt
+    result.sort((a, b) => {
+      const dateA = new Date(a.updatedAt || a.publishedAt || 0).getTime();
+      const dateB = new Date(b.updatedAt || b.publishedAt || 0).getTime();
+      return dateB - dateA;
     });
 
     if (filter?.limit && filter.limit > 0) {
-      list = list.slice(0, filter.limit);
+      result = result.slice(0, filter.limit);
     }
 
-    return list;
+    return result;
   }
 
   getArticleBySlug(slug: string): ArticleRecord | null {
-    const normalized = slug.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
-    return this.articles.get(slug) || this.articles.get(normalized) || null;
+    if (this.articles.has(slug)) {
+      return this.articles.get(slug)!;
+    }
+    const lower = slug.toLowerCase();
+    for (const [key, val] of this.articles.entries()) {
+      if (key.toLowerCase() === lower) {
+        return val;
+      }
+    }
+    return null;
   }
 
   saveArticle(article: ArticleRecord): ArticleRecord {
-    const existing = this.articles.get(article.slug);
+    const existing = this.getArticleBySlug(article.slug);
     const nowIso = new Date().toISOString();
+    const id = existing?.id || article.id || `article-${Date.now()}`;
     const record: ArticleRecord = {
       ...existing,
       ...article,
-      id: existing?.id || article.id || `article-${Date.now()}`,
+      id,
       updatedAt: nowIso,
     };
     this.articles.set(article.slug, record);
@@ -135,13 +145,17 @@ class InMemoryStore {
   }
 
   deleteArticle(slug: string): boolean {
-    return this.articles.delete(slug);
+    const deleted = this.articles.delete(slug);
+    this.pages.delete(slug);
+    return deleted;
   }
 }
 
 declare global {
   // eslint-disable-next-line no-var
   var _inMemoryPuckStore: InMemoryStore | undefined;
+  // eslint-disable-next-line no-var
+  var _inMemoryCmsSettings: CmsSettingsRecord | undefined;
 }
 
 function getMemoryStore(): InMemoryStore {
@@ -153,25 +167,21 @@ function getMemoryStore(): InMemoryStore {
 
 export const dbAdapter = {
   isUsingDatabase(): boolean {
-    return isMongoConfigured();
+    return isDynamoConfigured();
+  },
+
+  getDatabaseType(): 'dynamodb' | 'in-memory' {
+    if (isDynamoConfigured()) return 'dynamodb';
+    return 'in-memory';
   },
 
   async getPuckPage(slug: string): Promise<PuckPageRecord | null> {
-    if (isMongoConfigured()) {
+    if (isDynamoConfigured()) {
       try {
-        const db = await getMongoDatabase();
-        if (db) {
-          const doc = await db.collection('puck_pages').findOne({ slug });
-          if (doc) {
-            const { _id, ...rest } = doc;
-            return {
-              id: (rest.id as string) || _id.toString(),
-              ...rest,
-            } as PuckPageRecord;
-          }
-        }
+        const page = await dynamoAdapter.getPuckPage(slug);
+        if (page) return page;
       } catch (e) {
-        console.warn('Falling back to in-memory store for puck_pages:', e);
+        console.warn('[dbAdapter] DynamoDB getPuckPage fallback:', e);
       }
     }
     return getMemoryStore().getPuckPage(slug);
@@ -182,24 +192,11 @@ export const dbAdapter = {
     title: string,
     data: Record<string, unknown>
   ): Promise<PuckPageRecord> {
-    if (isMongoConfigured()) {
+    if (isDynamoConfigured()) {
       try {
-        const db = await getMongoDatabase();
-        if (db) {
-          const updatedAt = new Date().toISOString();
-          const existing = await db.collection('puck_pages').findOne({ slug });
-          const id = existing?.id || `page-${Date.now()}`;
-          const record: PuckPageRecord = { id, slug, title, data, updatedAt };
-
-          await db.collection('puck_pages').updateOne(
-            { slug },
-            { $set: record },
-            { upsert: true }
-          );
-          return record;
-        }
+        return await dynamoAdapter.savePuckPage(slug, title, data);
       } catch (e) {
-        console.warn('Falling back to in-memory store for puck_pages:', e);
+        console.warn('[dbAdapter] DynamoDB savePuckPage fallback:', e);
       }
     }
     return getMemoryStore().savePuckPage(slug, title, data);
@@ -213,119 +210,47 @@ export const dbAdapter = {
     limit?: number;
     excludeSlug?: string;
   }): Promise<ArticleRecord[]> {
-    if (isMongoConfigured()) {
+    if (isDynamoConfigured()) {
       try {
-        const db = await getMongoDatabase();
-        if (db) {
-          const query: Record<string, unknown> = {};
-          if (filter?.excludeSlug) {
-            query.slug = { $ne: filter.excludeSlug };
-          }
-          if (filter?.category && filter.category !== 'All') {
-            query.category = { $regex: new RegExp(`^${filter.category}$`, 'i') };
-          }
-          if (filter?.status && filter.status !== 'all') {
-            query.status = filter.status;
-          }
-          if (filter?.isTopStory !== undefined) {
-            query.isTopStory = filter.isTopStory;
-          }
-          if (filter?.search) {
-            query.$or = [
-              { title: { $regex: filter.search, $options: 'i' } },
-              { category: { $regex: filter.search, $options: 'i' } },
-              { authorName: { $regex: filter.search, $options: 'i' } },
-              { description: { $regex: filter.search, $options: 'i' } },
-            ];
-          }
-
-          let cursor = db.collection('articles').find(query).sort({ updatedAt: -1, publishedAt: -1 });
-          if (filter?.limit && filter.limit > 0) {
-            cursor = cursor.limit(filter.limit);
-          }
-
-          const docs = await cursor.toArray();
-          if (docs && docs.length > 0) {
-            return docs.map((doc) => {
-              const { _id, ...rest } = doc;
-              return {
-                id: (rest.id as string) || _id.toString(),
-                ...rest,
-              } as ArticleRecord;
-            });
-          }
-        }
+        const items = await dynamoAdapter.getArticles(filter);
+        if (items && items.length > 0) return items;
       } catch (e) {
-        console.warn('Falling back to in-memory store for articles:', e);
+        console.warn('[dbAdapter] DynamoDB getArticles fallback:', e);
       }
     }
     return getMemoryStore().getArticles(filter);
   },
 
   async getArticleBySlug(slug: string): Promise<ArticleRecord | null> {
-    if (isMongoConfigured()) {
+    if (isDynamoConfigured()) {
       try {
-        const db = await getMongoDatabase();
-        if (db) {
-          const doc = await db.collection('articles').findOne({
-            $or: [{ slug }, { slug: slug.toLowerCase() }],
-          });
-          if (doc) {
-            const { _id, ...rest } = doc;
-            return {
-              id: (rest.id as string) || _id.toString(),
-              ...rest,
-            } as ArticleRecord;
-          }
-        }
+        const art = await dynamoAdapter.getArticleBySlug(slug);
+        if (art) return art;
       } catch (e) {
-        console.warn('Falling back to in-memory store for single article:', e);
+        console.warn(`[dbAdapter] DynamoDB getArticleBySlug(${slug}) fallback:`, e);
       }
     }
     return getMemoryStore().getArticleBySlug(slug);
   },
 
   async saveArticle(article: ArticleRecord): Promise<ArticleRecord> {
-    if (isMongoConfigured()) {
+    if (isDynamoConfigured()) {
       try {
-        const db = await getMongoDatabase();
-        if (db) {
-          const nowIso = new Date().toISOString();
-          const existing = await db.collection('articles').findOne({ slug: article.slug });
-          const id = existing?.id || article.id || `article-${Date.now()}`;
-          const record: ArticleRecord = {
-            ...existing,
-            ...article,
-            id,
-            updatedAt: nowIso,
-          };
-
-          await db.collection('articles').updateOne(
-            { slug: article.slug },
-            { $set: record },
-            { upsert: true }
-          );
-          return record;
-        }
+        return await dynamoAdapter.saveArticle(article);
       } catch (e) {
-        console.warn('Falling back to in-memory store to save article:', e);
+        console.warn('[dbAdapter] DynamoDB saveArticle fallback:', e);
       }
     }
     return getMemoryStore().saveArticle(article);
   },
 
   async deleteArticle(slug: string): Promise<boolean> {
-    if (isMongoConfigured()) {
+    if (isDynamoConfigured()) {
       try {
-        const db = await getMongoDatabase();
-        if (db) {
-          const res = await db.collection('articles').deleteOne({ slug });
-          // Also clean up any associated puck page override
-          await db.collection('puck_pages').deleteOne({ slug });
-          return res.deletedCount > 0;
-        }
+        const deleted = await dynamoAdapter.deleteArticle(slug);
+        if (deleted) return true;
       } catch (e) {
-        console.warn('Falling back to in-memory store to delete article:', e);
+        console.warn(`[dbAdapter] DynamoDB deleteArticle(${slug}) fallback:`, e);
       }
     }
     getMemoryStore().deleteArticle(slug);
@@ -422,18 +347,12 @@ export const dbAdapter = {
       ],
     };
 
-    if (isMongoConfigured()) {
+    if (isDynamoConfigured()) {
       try {
-        const db = await getMongoDatabase();
-        if (db) {
-          const doc = await db.collection('cms_settings').findOne({ id: 'global-cms-settings' });
-          if (doc) {
-            const { _id, ...rest } = doc;
-            return rest as CmsSettingsRecord;
-          }
-        }
+        const settings = await dynamoAdapter.getCmsSettings();
+        if (settings) return settings;
       } catch (e) {
-        console.warn('Falling back to in-memory settings:', e);
+        console.warn('[dbAdapter] DynamoDB getCmsSettings fallback:', e);
       }
     }
 
@@ -452,19 +371,11 @@ export const dbAdapter = {
       updatedAt: new Date().toISOString(),
     };
 
-    if (isMongoConfigured()) {
+    if (isDynamoConfigured()) {
       try {
-        const db = await getMongoDatabase();
-        if (db) {
-          await db.collection('cms_settings').updateOne(
-            { id: 'global-cms-settings' },
-            { $set: updated },
-            { upsert: true }
-          );
-          return updated;
-        }
+        return await dynamoAdapter.saveCmsSettings(updated);
       } catch (e) {
-        console.warn('Falling back to in-memory settings save:', e);
+        console.warn('[dbAdapter] DynamoDB saveCmsSettings fallback:', e);
       }
     }
 
@@ -472,4 +383,3 @@ export const dbAdapter = {
     return updated;
   },
 };
-

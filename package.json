@@ -11,10 +11,12 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1116.0",
+    "@aws-sdk/client-s3": "^3.1116.0",
+    "@aws-sdk/lib-dynamodb": "^3.1116.0",
     "@measured/puck": "^0.20.2",
     "clsx": "^2.1.1",
     "lucide-react": "^1.33.0",
-    "mongodb": "^7.5.0",
     "next": "16.3.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",

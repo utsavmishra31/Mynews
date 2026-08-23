@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { dbAdapter } from '@/lib/db/adapter';
 
 describe('Database Adapter & Fallback Store', () => {
-  it('operates in in-memory mode when MONGODB_URI is not set', () => {
+  it('operates in in-memory mode when AWS DynamoDB is not set', () => {
     expect(dbAdapter.isUsingDatabase()).toBe(false);
   });
 

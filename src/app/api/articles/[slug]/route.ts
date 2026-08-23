@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbAdapter } from '@/lib/db/adapter';
+import { deleteArticleSnapshot } from '@/lib/aws/s3Snapshot';
 
 export async function GET(
   request: NextRequest,
@@ -37,6 +38,11 @@ export async function DELETE(
   try {
     const { slug } = await params;
     const deleted = await dbAdapter.deleteArticle(slug);
+
+    // Option B S3 Snapshot Cleanup
+    try {
+      await deleteArticleSnapshot(slug);
+    } catch {}
 
     return NextResponse.json({
       status: 'success',

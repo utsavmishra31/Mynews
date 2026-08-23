@@ -3,6 +3,12 @@ import { dbAdapter } from '@/lib/db/adapter';
 import { ArticleRecord } from '@/lib/db/types';
 import { slugify, buildPuckDataFromArticle } from '@/lib/articlesData';
 import { calculateReadTime } from '@/lib/dateUtils';
+import {
+  saveArticleSnapshot,
+  saveHomeSnapshot,
+  saveCategorySnapshot,
+  savePuckPageSnapshot,
+} from '@/lib/aws/s3Snapshot';
 
 export async function GET(request: NextRequest) {
   try {
@@ -126,7 +132,19 @@ export async function POST(request: NextRequest) {
     const standardPuckData = buildPuckDataFromArticle(savedArticle as any, topStories as any);
 
     // Automatically sync Puck Page representation so both direct URL and Puck editor work out of the box
-    await dbAdapter.savePuckPage(slug, title.trim(), standardPuckData);
+    const savedPuckPage = await dbAdapter.savePuckPage(slug, title.trim(), standardPuckData);
+
+    // Option B AWS S3 JSON Snapshot Synchronization (Non-blocking & Graceful)
+    try {
+      await Promise.allSettled([
+        saveArticleSnapshot(savedArticle),
+        saveHomeSnapshot([savedArticle, ...topStories]),
+        saveCategorySnapshot(savedArticle.category, [savedArticle]),
+        savePuckPageSnapshot(slug, savedPuckPage),
+      ]);
+    } catch (snapshotErr) {
+      console.warn('[Snapshot Sync] Non-blocking warning:', snapshotErr);
+    }
 
     return NextResponse.json({
       status: 'success',

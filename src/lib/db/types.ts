@@ -66,6 +66,8 @@ export interface AdCampaignItem {
   updatedAt?: string;
 }
 
+export type CampaignRecord = AdCampaignItem;
+
 export interface CmsSettingsRecord {
   id?: string;
   categories: string[];
