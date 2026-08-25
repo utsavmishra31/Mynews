@@ -86,3 +86,16 @@ export interface CmsSettingsRecord {
   users?: CmsUserItem[];
   updatedAt?: string;
 }
+
+export interface FeedbackRecord {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phoneNumber?: string;
+  email: string;
+  topic: 'Feedback' | 'Advertise with us' | 'complaint' | 'other' | string;
+  message: string;
+  createdAt: string;
+  status?: 'unread' | 'read' | 'resolved';
+}
+

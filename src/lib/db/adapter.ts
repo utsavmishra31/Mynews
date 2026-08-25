@@ -1,6 +1,6 @@
 import { isDynamoConfigured, dynamoAdapter } from './dynamodb';
-import { INITIAL_PUCK_HOME_DATA } from './seedData';
-import { PuckPageRecord, ArticleRecord, CmsSettingsRecord } from './types';
+import { INITIAL_PUCK_HOME_DATA, buildSectionPageData } from './seedData';
+import { PuckPageRecord, ArticleRecord, CmsSettingsRecord, FeedbackRecord } from './types';
 import { ARTICLES_DATA } from '../articlesData';
 
 class InMemoryStore {
@@ -12,6 +12,101 @@ class InMemoryStore {
         slug: 'home',
         title: 'Home Page',
         data: INITIAL_PUCK_HOME_DATA,
+        updatedAt: new Date().toISOString(),
+      },
+    ],
+    [
+      'section-world',
+      {
+        id: 'page-section-world',
+        slug: 'section-world',
+        title: 'World Desk - MyNews',
+        data: buildSectionPageData('World News', 'Continuous breaking global reporting and verified investigations.', 'World'),
+        updatedAt: new Date().toISOString(),
+      },
+    ],
+    [
+      'section-science',
+      {
+        id: 'page-section-science',
+        slug: 'section-science',
+        title: 'Science Desk - MyNews',
+        data: buildSectionPageData('Science & Technology', 'Verified reporting on deep space, breakthroughs, and technology.', 'Science'),
+        updatedAt: new Date().toISOString(),
+      },
+    ],
+    [
+      'section-business',
+      {
+        id: 'page-section-business',
+        slug: 'section-business',
+        title: 'Business Desk - MyNews',
+        data: buildSectionPageData('Business & Economy', 'Global markets, macroeconomic policy, and energy infrastructure.', 'Business'),
+        updatedAt: new Date().toISOString(),
+      },
+    ],
+    [
+      'author-sarah-jenkins',
+      {
+        id: 'page-author-sarah-jenkins',
+        slug: 'author-sarah-jenkins',
+        title: 'Sarah Jenkins - Author Profile',
+        data: {
+          content: [
+            {
+              type: 'NavbarCard',
+              props: {
+                id: 'author-nav-sarah-jenkins',
+                brandName: 'MyNews',
+                tagline: 'Global Digital Edition • Live Updates 24/7',
+                breakingTicker: 'BREAKING: Sarah Jenkins • Verified Author Profile',
+                navItem1: 'Home',
+                navItem2: 'World',
+                navItem3: 'India',
+                navItem4: 'USA',
+                navItem5: 'Science & Tech',
+                navItem6: 'Contact Us',
+                actionButtonText: 'Subscribe',
+                actionButtonHref: '#subscribe',
+              },
+            },
+            {
+              type: 'AuthorPageLayout',
+              props: {
+                id: 'author-layout-sarah-jenkins',
+                authorName: 'Sarah Jenkins',
+                authorRole: 'Chief International & Climate Correspondent',
+                authorBio: 'Sarah Jenkins is Chief International & Climate Correspondent reporting verified global dispatches and investigative features for MyNews.',
+                authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+                mode: 'automatic',
+              },
+            },
+            {
+              type: 'FooterCard',
+              props: {
+                id: 'author-foot-sarah-jenkins',
+                brandName: 'MyNews Editorial Network',
+                description: 'Delivering verified, comprehensive global journalism, breaking news investigations, and multimedia storytelling.',
+                newsletterTitle: 'The Daily Briefing',
+                newsletterSubtitle: 'Get verified breaking headlines delivered directly to your inbox every morning.',
+                copyrightText: '© 2026 MyNews Media Group. All editorial rights reserved.',
+                col1Title: 'Categories',
+                col1Link1: 'World & Diplomacy',
+                col1Link2: 'Science & Deep Space',
+                col1Link3: 'Energy & Climate',
+                col2Title: 'About & Information',
+                col2Link1: 'About MyNews',
+                col2Link2: 'Editorial Integrity',
+                col2Link3: 'Contact Newsroom',
+              },
+            },
+          ],
+          root: {
+            props: {
+              title: 'Sarah Jenkins - Author Profile',
+            },
+          },
+        },
         updatedAt: new Date().toISOString(),
       },
     ],
@@ -54,6 +149,14 @@ class InMemoryStore {
 
   getPuckPage(slug: string): PuckPageRecord | null {
     return this.pages.get(slug) || null;
+  }
+
+  getPuckPages(prefix?: string): PuckPageRecord[] {
+    let list = Array.from(this.pages.values());
+    if (prefix) {
+      list = list.filter((p) => p.slug.startsWith(prefix));
+    }
+    return list;
   }
 
   savePuckPage(slug: string, title: string, data: Record<string, unknown>): PuckPageRecord {
@@ -149,6 +252,74 @@ class InMemoryStore {
     this.pages.delete(slug);
     return deleted;
   }
+
+  private feedbacks: Map<string, FeedbackRecord> = new Map([
+    [
+      'fb-1',
+      {
+        id: 'fb-1',
+        firstName: 'Alexander',
+        lastName: 'Wright',
+        phoneNumber: '+1 (555) 234-8901',
+        email: 'a.wright@energyforum.org',
+        topic: 'Feedback',
+        message: 'The clean energy deep-dive published yesterday was comprehensive and thoroughly researched. Would love to see further follow-up reports on European battery storage grid integration.',
+        createdAt: new Date(Date.now() - 3600 * 1000 * 4).toISOString(),
+        status: 'read',
+      },
+    ],
+    [
+      'fb-2',
+      {
+        id: 'fb-2',
+        firstName: 'Sophie',
+        lastName: 'Laurent',
+        phoneNumber: '+44 20 7946 0912',
+        email: 'slaurent@quantumtech.co.uk',
+        topic: 'Advertise with us',
+        message: 'We are looking to sponsor upcoming tech and artificial intelligence editorial roundtables for Q4 2026. Please share your current media kit and ad rates.',
+        createdAt: new Date(Date.now() - 3600 * 1000 * 18).toISOString(),
+        status: 'unread',
+      },
+    ],
+    [
+      'fb-3',
+      {
+        id: 'fb-3',
+        firstName: 'Rajesh',
+        lastName: 'Khurana',
+        phoneNumber: '+91 98110 45678',
+        email: 'rajesh.khurana@investglobal.in',
+        topic: 'complaint',
+        message: 'Noticed a minor typographical error in the market index values reported in the Asian markets morning brief on page 2. Otherwise excellent reporting.',
+        createdAt: new Date(Date.now() - 3600 * 1000 * 32).toISOString(),
+        status: 'resolved',
+      },
+    ],
+  ]);
+
+  getFeedbacks(): FeedbackRecord[] {
+    const list = Array.from(this.feedbacks.values());
+    list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return list;
+  }
+
+  saveFeedback(data: Omit<FeedbackRecord, 'id' | 'createdAt'> & { id?: string; createdAt?: string }): FeedbackRecord {
+    const id = data.id || `fb-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const createdAt = data.createdAt || new Date().toISOString();
+    const record: FeedbackRecord = {
+      ...data,
+      id,
+      createdAt,
+      status: data.status || 'unread',
+    };
+    this.feedbacks.set(id, record);
+    return record;
+  }
+
+  deleteFeedback(id: string): boolean {
+    return this.feedbacks.delete(id);
+  }
 }
 
 declare global {
@@ -159,7 +330,12 @@ declare global {
 }
 
 function getMemoryStore(): InMemoryStore {
-  if (!global._inMemoryPuckStore || typeof (global._inMemoryPuckStore as any).getArticles !== 'function') {
+  if (
+    !global._inMemoryPuckStore ||
+    typeof (global._inMemoryPuckStore as any).getArticles !== 'function' ||
+    typeof (global._inMemoryPuckStore as any).saveFeedback !== 'function' ||
+    typeof (global._inMemoryPuckStore as any).getFeedbacks !== 'function'
+  ) {
     global._inMemoryPuckStore = new InMemoryStore();
   }
   return global._inMemoryPuckStore;
@@ -185,6 +361,18 @@ export const dbAdapter = {
       }
     }
     return getMemoryStore().getPuckPage(slug);
+  },
+
+  async getPuckPages(prefix?: string): Promise<PuckPageRecord[]> {
+    if (isDynamoConfigured()) {
+      try {
+        const pages = await dynamoAdapter.getPuckPages(prefix);
+        if (pages && pages.length > 0) return pages;
+      } catch (e) {
+        console.warn('[dbAdapter] DynamoDB getPuckPages fallback:', e);
+      }
+    }
+    return getMemoryStore().getPuckPages(prefix);
   },
 
   async savePuckPage(
@@ -391,5 +579,17 @@ export const dbAdapter = {
 
     (global as any)._inMemoryCmsSettings = updated;
     return updated;
+  },
+
+  async getFeedbacks(): Promise<FeedbackRecord[]> {
+    return getMemoryStore().getFeedbacks();
+  },
+
+  async saveFeedback(data: Omit<FeedbackRecord, 'id' | 'createdAt'> & { id?: string; createdAt?: string }): Promise<FeedbackRecord> {
+    return getMemoryStore().saveFeedback(data);
+  },
+
+  async deleteFeedback(id: string): Promise<boolean> {
+    return getMemoryStore().deleteFeedback(id);
   },
 };

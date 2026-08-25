@@ -33,6 +33,8 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
   const [, startTransition] = useTransition();
 
   // Dynamic CMS Settings Authors, Categories & Published Articles
+  const [publishedSectionPages, setPublishedSectionPages] = useState<Array<{ slug: string; name: string }>>([]);
+  const [publishedAuthorPages, setPublishedAuthorPages] = useState<Array<{ slug: string; name: string; role: string }>>([]);
   const [cmsCategories, setCmsCategories] = useState<string[]>([
     'World',
     'India',
@@ -64,13 +66,15 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
   ]);
   const [liveArticles, setLiveArticles] = useState<ArticleRecord[]>(ARTICLES_DATA as unknown as ArticleRecord[]);
 
-  // Load CMS Authors, Categories & Articles
+  // Load CMS Authors, Categories, Published Sections & Articles
   useEffect(() => {
     async function loadMeta() {
       try {
-        const [settingsRes, articlesRes] = await Promise.all([
+        const [settingsRes, articlesRes, sectionsRes, authorsRes] = await Promise.all([
           fetch('/api/settings'),
           fetch('/api/articles?status=published'),
+          fetch('/api/puck?list=published-sections'),
+          fetch('/api/puck?list=published-authors'),
         ]);
         const settingsJson = await settingsRes.json();
         if (settingsJson.status === 'success' && settingsJson.settings) {
@@ -85,12 +89,26 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
         if (articlesJson.status === 'success' && Array.isArray(articlesJson.articles)) {
           setLiveArticles(articlesJson.articles);
         }
+        const sectionsJson = await sectionsRes.json();
+        if (sectionsJson.status === 'success' && Array.isArray(sectionsJson.sections)) {
+          const list = sectionsJson.sections
+            .filter((s: string) => s.toLowerCase() !== 'home')
+            .map((s: string) => ({
+              slug: `section-${slugify(s)}`,
+              name: s,
+            }));
+          setPublishedSectionPages(list);
+        }
+        const authorsJson = await authorsRes.json();
+        if (authorsJson.status === 'success' && Array.isArray(authorsJson.authors)) {
+          setPublishedAuthorPages(authorsJson.authors);
+        }
       } catch (err) {
-        console.warn('Failed to load settings/articles for editor:', err);
+        console.warn('Failed to load settings/articles/sections/authors for editor:', err);
       }
     }
     loadMeta();
-  }, []);
+  }, [saveStatus]);
 
   // Load Pagebuilder on path change
   useEffect(() => {
@@ -318,16 +336,13 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
                 className="bg-neutral-50 border border-neutral-300 text-neutral-900 font-semibold px-3 py-1.5 rounded-lg text-xs outline-none cursor-pointer max-w-[220px] sm:max-w-sm truncate shadow-2xs"
               >
                 <option value="" disabled>
-                  Select Author Profile...
+                  {publishedAuthorPages.length > 0 ? 'Select Author Profile...' : 'No Published Authors Yet'}
                 </option>
-                {cmsAuthors.map((author) => {
-                  const authorSlug = `author-${slugify(author.name)}`;
-                  return (
-                    <option key={author.id || author.name} value={authorSlug}>
-                      {author.name} ({author.role ? author.role.split('&')[0].trim() : 'Editorial Desk'})
-                    </option>
-                  );
-                })}
+                {publishedAuthorPages.map((author) => (
+                  <option key={author.slug} value={author.slug}>
+                    {author.name}{author.role ? ` (${author.role.split('&')[0].trim()})` : ''}
+                  </option>
+                ))}
               </select>
             </div>
           )}
@@ -348,16 +363,13 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
                 className="bg-neutral-50 border border-neutral-300 text-neutral-900 font-semibold px-3 py-1.5 rounded-lg text-xs outline-none cursor-pointer max-w-[220px] sm:max-w-sm truncate shadow-2xs"
               >
                 <option value="" disabled>
-                  Select Published Section...
+                  {publishedSectionPages.length > 0 ? 'Select Published Section...' : 'No Published Sections Yet'}
                 </option>
-                {cmsCategories.map((cat) => {
-                  const sectionSlug = `section-${slugify(cat)}`;
-                  return (
-                    <option key={cat} value={sectionSlug}>
-                      {cat} Desk
-                    </option>
-                  );
-                })}
+                {publishedSectionPages.map((sec) => (
+                  <option key={sec.slug} value={sec.slug}>
+                    {sec.name} Desk
+                  </option>
+                ))}
               </select>
             </div>
           )}

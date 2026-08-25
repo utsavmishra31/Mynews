@@ -80,6 +80,26 @@ export const dynamoAdapter = {
     }
   },
 
+  async getPuckPages(prefix?: string): Promise<PuckPageRecord[]> {
+    const docClient = getDynamoDocClient();
+    if (!docClient) return [];
+
+    try {
+      const res = await docClient.send(new ScanCommand({
+        TableName: PUCK_PAGES_TABLE,
+        Limit: 100,
+      }));
+      let items = (res.Items as PuckPageRecord[]) || [];
+      if (prefix) {
+        items = items.filter((p) => p.slug.startsWith(prefix));
+      }
+      return items;
+    } catch (error: any) {
+      console.warn('[DynamoDB] getPuckPages failed:', error?.message || error);
+      return [];
+    }
+  },
+
   async savePuckPage(slug: string, title: string, data: Record<string, unknown>): Promise<PuckPageRecord> {
     const docClient = getDynamoDocClient();
     const updatedAt = new Date().toISOString();

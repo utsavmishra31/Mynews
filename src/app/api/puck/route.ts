@@ -14,6 +14,81 @@ import { savePuckPageSnapshot } from '@/lib/aws/s3Snapshot';
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
+    const listParam = searchParams.get('list');
+
+    // Return only section categories whose Section Page is published from Puck AND have published blogs
+    if (listParam === 'published-sections') {
+      const sectionPages = await dbAdapter.getPuckPages('section-');
+      const publishedArticles = await dbAdapter.getArticles({ status: 'published' });
+      const publishedCats = new Set(
+        publishedArticles
+          .map((a) => (a.category || '').toLowerCase().trim())
+          .filter(Boolean)
+      );
+
+      const eligibleSections: string[] = ['Home'];
+      
+      for (const page of sectionPages) {
+        const rawSlug = page.slug.replace(/^section-/, '');
+        const sectionBlock = Array.isArray((page.data as any)?.content)
+          ? (page.data as any).content.find((i: any) => i.type === 'SectionPageLayout')
+          : undefined;
+
+        const candidateName =
+          sectionBlock?.props?.categoryName ||
+          sectionBlock?.props?.sectionTitle?.replace(/\s*desk$/i, '').trim() ||
+          page.title.replace(/\s*Desk\s*-\s*MyNews$/i, '').replace(/\s*-\s*MyNews$/i, '').trim() ||
+          rawSlug.charAt(0).toUpperCase() + rawSlug.slice(1);
+
+        const candidateLower = candidateName.toLowerCase().trim();
+        const rawSlugLower = rawSlug.toLowerCase().trim();
+
+        const hasPublishedBlog = Array.from(publishedCats).some(
+          (cat) => cat.includes(candidateLower) || candidateLower.includes(cat) || cat.includes(rawSlugLower) || rawSlugLower.includes(cat)
+        );
+
+        if (hasPublishedBlog && !eligibleSections.includes(candidateName)) {
+          eligibleSections.push(candidateName);
+        }
+      }
+
+      return NextResponse.json({
+        status: 'success',
+        sections: eligibleSections,
+      });
+    }
+
+    // Return only author profiles published from Puck editor (author- pages)
+    if (listParam === 'published-authors') {
+      const authorPages = await dbAdapter.getPuckPages('author-');
+
+      const eligibleAuthors: Array<{ slug: string; name: string; role: string }> = [];
+
+      for (const page of authorPages) {
+        if (page.slug === 'author-create' || page.slug === 'author-profile') continue;
+
+        const authorBlock = Array.isArray((page.data as any)?.content)
+          ? (page.data as any).content.find((i: any) => i.type === 'AuthorPageLayout')
+          : undefined;
+
+        const name =
+          authorBlock?.props?.authorName ||
+          page.title.replace(/\s*-\s*Author Profile$/i, '').replace(/\s*-\s*MyNews$/i, '').trim() ||
+          page.slug.replace(/^author-/, '').replace(/-/g, ' ');
+
+        const role = authorBlock?.props?.authorRole || '';
+
+        if (name && !eligibleAuthors.find((a) => a.slug === page.slug)) {
+          eligibleAuthors.push({ slug: page.slug, name, role });
+        }
+      }
+
+      return NextResponse.json({
+        status: 'success',
+        authors: eligibleAuthors,
+      });
+    }
+
     const path = searchParams.get('path') || 'home';
     const slug = path === '/' ? 'home' : path.replace(/^\//, '').replace(/\//g, '-');
 

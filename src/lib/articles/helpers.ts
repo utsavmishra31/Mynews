@@ -10,9 +10,16 @@ export function getArticleBySlug(slug: string): Article | undefined {
   );
 }
 
-export function slugify(text: string): string {
+export function slugify(text?: any): string {
+  if (!text || typeof text !== 'string') {
+    if (text && typeof text === 'object' && typeof (text as any).name === 'string') {
+      return slugify((text as any).name);
+    }
+    return '';
+  }
   return text
     .toLowerCase()
+    .trim()
     .replace(/[^\w\s-]/g, '')
     .replace(/[\s_-]+/g, '-')
     .replace(/^-+|-+$/g, '');

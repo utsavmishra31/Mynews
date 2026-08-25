@@ -1,66 +1,132 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { Menu, X } from 'lucide-react';
 import DynamicAdSlot from '@/components/common/DynamicAdSlot';
 import NavbarSearch from '@/components/common/NavbarSearch';
 import NavbarMobileMenu from '@/components/common/NavbarMobileMenu';
-import { getNavHref } from '../fields/PuckFields';
+import { getNavHref, PuckNavbarSectionPositionsField } from '../fields/PuckFields';
+import { ARTICLES_DATA } from '@/lib/articlesData';
 
 export interface NavbarCardProps {
-  brandName: string;
-  tagline: string;
-  breakingTicker: string;
-  navItem1: string;
-  navItem2: string;
-  navItem3: string;
-  navItem4: string;
-  navItem5: string;
-  navItem6: string;
-  actionButtonText: string;
-  actionButtonHref: string;
+  brandName?: string;
+  tagline?: string;
+  breakingTicker?: string;
+  actionButtonText?: string;
+  actionButtonHref?: string;
+  sectionPositions?: Record<string, number>;
+  // Backwards compatibility legacy props
+  navItem1?: string;
+  navItem2?: string;
+  navItem3?: string;
+  navItem4?: string;
+  navItem5?: string;
+  navItem6?: string;
 }
 
-export const NavbarCardBlock = {
-  fields: {
-    brandName: { type: 'text' as const, label: 'Brand Name' },
-    tagline: { type: 'text' as const, label: 'Top Tagline / Edition' },
-    breakingTicker: { type: 'text' as const, label: 'Breaking News Ticker' },
-    navItem1: { type: 'text' as const, label: 'Menu Item 1' },
-    navItem2: { type: 'text' as const, label: 'Menu Item 2' },
-    navItem3: { type: 'text' as const, label: 'Menu Item 3' },
-    navItem4: { type: 'text' as const, label: 'Menu Item 4' },
-    navItem5: { type: 'text' as const, label: 'Menu Item 5' },
-    navItem6: { type: 'text' as const, label: 'Menu Item 6' },
-    actionButtonText: { type: 'text' as const, label: 'CTA Button Text' },
-    actionButtonHref: { type: 'text' as const, label: 'CTA Button Link' },
-  },
-  defaultProps: {
-    brandName: 'MyNews',
-    tagline: 'Global Digital Edition • Live Updates 24/7',
-    breakingTicker: 'BREAKING: International delegates conclude clean energy accords in Geneva',
-    navItem1: 'Home',
-    navItem2: 'World',
-    navItem3: 'India',
-    navItem4: 'USA',
-    navItem5: 'Science & Tech',
-    navItem6: 'Contact Us',
-    actionButtonText: 'Subscribe',
-    actionButtonHref: '#subscribe',
-  },
-  render: ({
-    brandName,
-    tagline,
-    breakingTicker,
-    navItem1,
-    navItem2,
-    navItem3,
-    navItem4,
-    navItem5,
-    navItem6,
-    actionButtonText,
-    actionButtonHref,
-  }: NavbarCardProps) => (
+const NavbarCardComponent = ({
+  brandName = 'MyNews',
+  tagline = 'Global Digital Edition • Live Updates 24/7',
+  breakingTicker = 'BREAKING: International delegates conclude clean energy accords in Geneva',
+  sectionPositions,
+  navItem1,
+  navItem2,
+  navItem3,
+  navItem4,
+  navItem5,
+  navItem6,
+  actionButtonText = 'Subscribe',
+  actionButtonHref = '#subscribe',
+}: NavbarCardProps) => {
+  // 1. Initial synchronous published categories from seed section pages
+  const [publishedSections, setPublishedSections] = useState<string[]>([
+    'Home',
+    'World',
+    'Science',
+    'Business',
+  ]);
+
+  // 2. Fetch live section pages that are published in Puck AND have published blogs
+  useEffect(() => {
+    async function loadPublishedSections() {
+      if (typeof window === 'undefined') return;
+      try {
+        const origin = window.location?.origin?.startsWith('http') ? window.location.origin : '';
+        if (!origin) return;
+        const res = await fetch(`${origin}/api/puck?list=published-sections`);
+        const data = await res.json();
+        if (data.status === 'success' && Array.isArray(data.sections) && data.sections.length > 0) {
+          setPublishedSections(data.sections);
+        }
+      } catch (err) {
+        console.warn('Navbar: failed to load live published sections:', err);
+      }
+    }
+    loadPublishedSections();
+  }, []);
+
+  // 3. Compute dynamic ordered nav items based on position choice
+  const navItems = useMemo(() => {
+    const defaultPositions: Record<string, number> = {
+      'Home': 1,
+      'World': 2,
+      'Science': 3,
+      'Business': 4,
+      'Technology': 5,
+      'Climate': 6,
+      'Environment': 7,
+      'Innovation': 8,
+      'Energy': 9,
+    };
+
+    // If legacy props are passed and sectionPositions is empty, provide fallback
+    if (!sectionPositions && (navItem1 || navItem2 || navItem3)) {
+      const legacyList = [navItem1, navItem2, navItem3, navItem4, navItem5, navItem6].filter(Boolean) as string[];
+      if (legacyList.length > 0) {
+        return legacyList.map((item) => ({
+          label: item,
+          href: getNavHref(item),
+        }));
+      }
+    }
+
+    const positions = sectionPositions || defaultPositions;
+
+    // Filter and map available published sections with assigned positions
+    const items = publishedSections
+      .map((name, index) => {
+        let pos = positions[name];
+        if (typeof pos !== 'number') {
+          pos = defaultPositions[name] ?? (index + 2);
+        }
+        return {
+          label: name,
+          href: getNavHref(name),
+          pos,
+        };
+      })
+      .filter((item) => item.pos > 0); // Exclude hidden items (pos <= 0)
+
+    // Sort ascending by position: Home is always first (pos 1), then 2, 3, 4, etc.
+    items.sort((a, b) => {
+      if (a.label === 'Home') return -1;
+      if (b.label === 'Home') return 1;
+      return a.pos - b.pos;
+    });
+
+    return items;
+  }, [publishedSections, sectionPositions, navItem1, navItem2, navItem3, navItem4, navItem5, navItem6]);
+
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  // Home + up to 5 sections visible in the main strip
+  const primaryLimit = 6;
+  const visibleItems = navItems.slice(0, primaryLimit);
+  const remainingItems = navItems.slice(primaryLimit);
+  const hasMoreItems = remainingItems.length > 0;
+
+  return (
     <>
       {/* Top Leaderboard Ad Slot (Above Navbar) */}
       <div className="w-full bg-white font-serif">
@@ -91,14 +157,7 @@ export const NavbarCardBlock = {
           <div className="flex sm:hidden items-center shrink-0">
             <NavbarMobileMenu
               brandName={brandName}
-              navItems={[
-                { label: navItem1 || 'Home', href: getNavHref(navItem1 || 'Home') },
-                { label: navItem2 || 'World', href: getNavHref(navItem2 || 'World') },
-                { label: navItem3 || 'India', href: getNavHref(navItem3 || 'India') },
-                { label: navItem4 || 'USA', href: getNavHref(navItem4 || 'USA') },
-                { label: navItem5 || 'Science & Tech', href: getNavHref(navItem5 || 'Science & Tech') },
-                { label: navItem6 || 'Contact Us', href: getNavHref(navItem6 || 'Contact Us') },
-              ].filter((item) => Boolean(item.label))}
+              navItems={navItems}
             />
           </div>
 
@@ -147,24 +206,75 @@ export const NavbarCardBlock = {
             </div>
 
             <div className="flex-1 flex items-center justify-center gap-5 sm:gap-7 text-xs sm:text-sm font-semibold py-2 whitespace-nowrap overflow-x-auto">
-              {[navItem1, navItem2, navItem3, navItem4, navItem5, navItem6].filter(Boolean).map((item, idx) => {
-                const href = getNavHref(item);
+              {visibleItems.map((item, idx) => {
                 return (
                   <Link
                     key={idx}
-                    href={href}
+                    href={item.href}
                     className={`hover:text-neutral-950 transition-colors ${
                       idx === 0 ? 'text-neutral-950 font-bold border-b-2 border-neutral-950 pb-0.5' : 'text-neutral-600'
                     }`}
                   >
-                    {item}
+                    {item.label}
                   </Link>
                 );
               })}
+
+              {/* Hamburger / Close toggle button if there are more than 5 sections after Home */}
+              {hasMoreItems && (
+                <button
+                  type="button"
+                  onClick={() => setIsExpanded(!isExpanded)}
+                  className={`p-1.5 rounded-md transition-all cursor-pointer select-none flex items-center justify-center shrink-0 ${
+                    isExpanded
+                      ? 'bg-neutral-950 text-white shadow-xs'
+                      : 'text-neutral-700 hover:text-neutral-950 hover:bg-neutral-200/80'
+                  }`}
+                  title={isExpanded ? 'Close menu' : 'More sections'}
+                  aria-label={isExpanded ? 'Close menu' : 'More sections'}
+                  aria-expanded={isExpanded}
+                >
+                  {isExpanded ? (
+                    <X className="w-4 h-4" />
+                  ) : (
+                    <Menu className="w-4 h-4" />
+                  )}
+                </button>
+              )}
             </div>
 
             <div className="w-8 shrink-0 hidden sm:block" />
           </div>
+
+          {/* Stretched Navbar Drawer for Remaining Published Sections */}
+          {hasMoreItems && isExpanded && (
+            <div className="border-t border-neutral-200 bg-white/95 backdrop-blur-xs shadow-md animate-in slide-in-from-top-2 duration-200">
+              <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3 sm:py-4">
+                <div className="flex items-center justify-end pb-1 mb-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsExpanded(false)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-500 hover:text-neutral-950 transition-colors cursor-pointer font-sans"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Close Menu</span>
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 py-1">
+                  {remainingItems.map((item, idx) => (
+                    <Link
+                      key={idx}
+                      href={item.href}
+                      onClick={() => setIsExpanded(false)}
+                      className="px-3.5 py-1.5 sm:py-2 rounded-lg bg-neutral-100 hover:bg-neutral-950 hover:text-white border border-neutral-200/80 text-xs sm:text-sm font-semibold text-neutral-800 transition-all duration-150 shadow-2xs"
+                    >
+                      <span>{item.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </nav>
       </header>
 
@@ -177,5 +287,41 @@ export const NavbarCardBlock = {
         />
       </div>
     </>
-  ),
+  );
 };
+
+export const NavbarCardBlock = {
+  fields: {
+    brandName: { type: 'text' as const, label: 'Brand Name' },
+    tagline: { type: 'text' as const, label: 'Top Tagline / Edition' },
+    breakingTicker: { type: 'text' as const, label: 'Breaking News Ticker' },
+    actionButtonText: { type: 'text' as const, label: 'CTA Button Text' },
+    actionButtonHref: { type: 'text' as const, label: 'CTA Button Link' },
+    sectionPositions: {
+      type: 'custom' as const,
+      label: 'Published Sections & Navbar Order',
+      render: ({ value, onChange }: { value: any; onChange: (v: any) => void }) => (
+        <PuckNavbarSectionPositionsField value={value} onChange={onChange} />
+      ),
+    },
+  },
+  defaultProps: {
+    brandName: 'MyNews',
+    tagline: 'Global Digital Edition • Live Updates 24/7',
+    breakingTicker: 'BREAKING: International delegates conclude clean energy accords in Geneva',
+    sectionPositions: {
+      'Home': 1,
+      'World': 2,
+      'India': 3,
+      'USA': 4,
+      'Science & Tech': 5,
+      'Business': 6,
+      'Politics': 7,
+      'Climate': 8,
+    },
+    actionButtonText: 'Subscribe',
+    actionButtonHref: '#subscribe',
+  },
+  render: (props: NavbarCardProps) => <NavbarCardComponent {...props} />,
+};
+

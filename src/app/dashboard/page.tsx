@@ -110,6 +110,10 @@ function DashboardContent() {
             router.push('/campaigns');
             return;
           }
+          if (tab === 'feedback') {
+            router.push('/feedback');
+            return;
+          }
           if (tab === 'settings' && !canAccessSettings) return;
           if (tab === 'assets') {
             router.push('/assets');

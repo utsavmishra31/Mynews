@@ -98,3 +98,36 @@ describe('Settings & Campaigns API Routes', () => {
     expect(json.settings.campaigns.some((c: any) => c.id === 'test-campaign-api')).toBe(true);
   });
 });
+
+describe('Feedback API Routes', () => {
+  it('GET /api/feedback returns list of submissions', async () => {
+    const { GET: getFeedback } = await import('@/app/api/feedback/route');
+    const res = await getFeedback();
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.status).toBe('success');
+    expect(Array.isArray(json.feedbacks)).toBe(true);
+  });
+
+  it('POST /api/feedback saves new feedback and returns 200', async () => {
+    const { POST: postFeedback } = await import('@/app/api/feedback/route');
+    const req = new NextRequest('http://localhost:3000/api/feedback', {
+      method: 'POST',
+      body: JSON.stringify({
+        firstName: 'John',
+        lastName: 'Doe',
+        phoneNumber: '1234567890',
+        email: 'john.doe@example.com',
+        topic: 'Feedback',
+        message: 'This is a great website!',
+      }),
+    });
+    const res = await postFeedback(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.status).toBe('success');
+    expect(json.feedback).toBeDefined();
+    expect(json.feedback.firstName).toBe('John');
+  });
+});
+

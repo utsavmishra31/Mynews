@@ -264,3 +264,148 @@ export function getNavHref(label?: string): string {
   if (clean.includes('usa') || clean.includes('us')) return '/usa';
   return `/${slugify(label)}`;
 }
+
+// Dynamic Navbar Section Positions Field for Puck Right Sidebar
+export const PuckNavbarSectionPositionsField = ({
+  value,
+  onChange,
+}: {
+  value?: Record<string, number>;
+  onChange: (val: Record<string, number>) => void;
+}) => {
+  const defaultInitialOrder: Record<string, number> = {
+    'Home': 1,
+    'World': 2,
+    'Science': 3,
+    'Business': 4,
+    'Technology': 5,
+    'Climate': 6,
+    'Environment': 7,
+    'Innovation': 8,
+    'Energy': 9,
+  };
+
+  const currentPositions: Record<string, number> = value && Object.keys(value).length > 0
+    ? value
+    : defaultInitialOrder;
+
+  const [publishedSections, setPublishedSections] = useState<string[]>([
+    'Home',
+    'World',
+    'Science',
+    'Business',
+  ]);
+
+  useEffect(() => {
+    async function fetchPublishedMeta() {
+      if (typeof window === 'undefined') return;
+      try {
+        const origin = window.location?.origin?.startsWith('http') ? window.location.origin : '';
+        if (!origin) return;
+        const res = await fetch(`${origin}/api/puck?list=published-sections`);
+        const data = await res.json();
+        if (data.status === 'success' && Array.isArray(data.sections) && data.sections.length > 0) {
+          setPublishedSections(data.sections);
+        }
+      } catch (e) {
+        console.warn('Failed to load published sections for Puck navbar field:', e);
+      }
+    }
+    fetchPublishedMeta();
+  }, []);
+
+  const handlePositionChange = (sectionName: string, newPos: number) => {
+    const updated = { ...currentPositions, [sectionName]: newPos };
+    onChange(updated);
+  };
+
+  // Compute live visual order of active sections
+  const activeOrdered = publishedSections
+    .map((name) => {
+      const pos = currentPositions[name] ?? (defaultInitialOrder[name] ?? 99);
+      return { name, pos };
+    })
+    .filter((s) => s.pos > 0)
+    .sort((a, b) => {
+      if (a.name === 'Home') return -1;
+      if (b.name === 'Home') return 1;
+      return a.pos - b.pos;
+    });
+
+  return (
+    <div className="space-y-3 w-full font-sans my-1">
+      <div className="space-y-0.5">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-800">
+          Section Navbar Positions
+        </div>
+        <p className="text-[10px] text-neutral-500">
+          Choose position number (1 = first, 2 = second) for published sections.
+        </p>
+      </div>
+
+      {/* Clean, spacious card list */}
+      <div className="space-y-1.5">
+        {publishedSections.map((secName) => {
+          const isHome = secName === 'Home';
+          const pos = currentPositions[secName] ?? (defaultInitialOrder[secName] ?? 99);
+
+          return (
+            <div
+              key={secName}
+              className="flex items-center justify-between gap-2 px-3 py-2 bg-white rounded-lg border border-neutral-200 hover:border-neutral-300 transition-colors shadow-2xs"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-semibold text-xs text-neutral-900 truncate">
+                  {secName}
+                </span>
+                {isHome && (
+                  <span className="bg-neutral-950 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0">
+                    Home
+                  </span>
+                )}
+              </div>
+
+              <select
+                value={pos}
+                onChange={(e) => handlePositionChange(secName, parseInt(e.target.value, 10))}
+                className="bg-neutral-50 hover:bg-neutral-100 border border-neutral-300 text-neutral-900 font-semibold px-2 py-1 rounded-md text-xs outline-none cursor-pointer shrink-0 transition-colors"
+              >
+                <option value={1}>Pos 1</option>
+                <option value={2}>Pos 2</option>
+                <option value={3}>Pos 3</option>
+                <option value={4}>Pos 4</option>
+                <option value={5}>Pos 5</option>
+                <option value={6}>Pos 6</option>
+                <option value={7}>Pos 7</option>
+                <option value={8}>Pos 8</option>
+                <option value={9}>Pos 9</option>
+                <option value={10}>Pos 10</option>
+                {!isHome && <option value={0}>Hide</option>}
+              </select>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Live Order Preview */}
+      <div className="pt-2 border-t border-neutral-200">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+          Live Order
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
+          {activeOrdered.map((item, idx) => (
+            <span
+              key={item.name}
+              className="inline-flex items-center gap-1 px-2 py-0.5 bg-neutral-900 text-white rounded text-[10px] font-medium"
+            >
+              <span className="text-neutral-400 font-mono text-[9px]">#{idx + 1}</span>
+              <span>{item.name}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+

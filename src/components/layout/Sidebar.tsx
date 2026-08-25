@@ -13,12 +13,13 @@ import {
   HelpCircle,
   ClipboardList,
   Images,
+  MessageSquareText,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCmsAuth } from '@/components/auth/CmsAuthGuard';
 
-export type NavTab = 'dashboard' | 'stories' | 'create-story' | 'layout' | 'campaigns' | 'surveys' | 'settings' | 'assets';
+export type NavTab = 'dashboard' | 'stories' | 'create-story' | 'layout' | 'campaigns' | 'surveys' | 'feedback' | 'settings' | 'assets';
 
 interface SidebarProps {
   currentTab: NavTab;
@@ -33,7 +34,7 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
 
   // Role Permissions
   // - author: dashboard, stories, create-story, live
-  // - editor: dashboard, stories (edit old), layout, campaigns, surveys, settings, live
+  // - editor: dashboard, stories (edit old), layout, campaigns, surveys, feedback, settings, live
   // - admin: all pages
   const canAccessDashboard = true;
   const canAccessStories = true;
@@ -41,6 +42,7 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
   const canAccessLayout = role === 'admin' || role === 'editor';
   const canAccessCampaigns = role === 'admin' || role === 'editor';
   const canAccessSurveys = role === 'admin' || role === 'editor';
+  const canAccessFeedback = role === 'admin' || role === 'editor';
   const canAccessSettings = role === 'admin' || role === 'editor';
 
   const navigateTo = (tab: NavTab, path: string) => {
@@ -177,6 +179,23 @@ export default function Sidebar({ currentTab, onSelectTab, isDbActive }: Sidebar
             >
               <ClipboardList className="w-4 h-4 shrink-0 text-neutral-900" />
               <span>Surveys</span>
+            </button>
+          </>
+        )}
+
+        {/* Feedback & Inquiries (Editor, Admin) */}
+        {canAccessFeedback && (
+          <>
+            <button
+              onClick={() => navigateTo('feedback', '/feedback')}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors text-xs font-semibold cursor-pointer ${
+                currentTab === 'feedback'
+                  ? 'bg-neutral-950 text-white shadow-xs'
+                  : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'
+              }`}
+            >
+              <MessageSquareText className="w-4 h-4 shrink-0 text-teal-600" />
+              <span>Feedback</span>
             </button>
           </>
         )}
