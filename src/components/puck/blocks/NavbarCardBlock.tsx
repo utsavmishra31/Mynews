@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, User } from 'lucide-react';
 import DynamicAdSlot from '@/components/common/DynamicAdSlot';
 import NavbarSearch from '@/components/common/NavbarSearch';
 import NavbarMobileMenu from '@/components/common/NavbarMobileMenu';
@@ -174,8 +174,16 @@ const NavbarCardComponent = ({
             </Link>
           </div>
 
-          {/* Right Action Tools (Subscribe Button) */}
-          <div className="flex items-center gap-2 sm:gap-3 font-sans min-w-[70px] sm:min-w-[120px] justify-end">
+          {/* Right Action Tools (Sign In + Subscribe Button) */}
+          <div className="flex items-center gap-2 sm:gap-3 font-sans min-w-[70px] sm:min-w-[140px] justify-end">
+            <Link
+              href="/signin"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-neutral-300 hover:bg-neutral-100 text-neutral-800 text-[11px] sm:text-xs font-bold transition-colors shrink-0 shadow-2xs"
+            >
+              <User className="w-3.5 h-3.5 text-neutral-700" />
+              <span>Sign In</span>
+            </Link>
+
             {(() => {
               const cleanButtonText =
                 !actionButtonText || actionButtonText.toLowerCase().includes('dashboard') || actionButtonText.toLowerCase().includes('studio')

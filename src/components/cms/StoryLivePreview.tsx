@@ -116,7 +116,7 @@ export default function StoryLivePreview({
                 {dynamicReadTime}
               </span>
 
-              <ShareButton title={title || 'News Story'} />
+              <ShareButton title={title || 'News Story'} imageUrl={imageUrl} />
             </div>
           </div>
 

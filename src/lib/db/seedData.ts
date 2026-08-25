@@ -397,3 +397,14 @@ export function buildAuthorPageData(author?: {
     },
   };
 }
+
+export function buildSignInPageData() {
+  return {
+    content: [],
+    root: {
+      props: {
+        title: 'Sign In - MyNews',
+      },
+    },
+  };
+}

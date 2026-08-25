@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Menu, X, ChevronRight } from 'lucide-react';
+import { Menu, X, ChevronRight, User } from 'lucide-react';
 import Link from 'next/link';
 import NavbarSearch from './NavbarSearch';
 
@@ -90,6 +90,18 @@ export default function NavbarMobileMenu({ navItems, brandName = 'MyNews' }: Nav
                   <ChevronRight className="w-4 h-4 text-neutral-300 group-hover:text-neutral-700 group-hover:translate-x-0.5 transition-all" />
                 </Link>
               ))}
+            </div>
+
+            {/* Drawer Actions: Sign In */}
+            <div className="p-4 border-t border-neutral-100 bg-neutral-50/50">
+              <Link
+                href="/signin"
+                onClick={() => setIsOpen(false)}
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-neutral-300 bg-white hover:bg-neutral-100 text-sm font-bold text-neutral-900 shadow-2xs transition-colors"
+              >
+                <User className="w-4 h-4 text-neutral-700" />
+                <span>Sign In to MyNews</span>
+              </Link>
             </div>
 
             {/* Footer info in Drawer */}

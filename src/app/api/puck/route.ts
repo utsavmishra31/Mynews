@@ -5,7 +5,8 @@ import {
   INITIAL_PUCK_BLOG_ARTICLE_DATA,
   buildSectionPageData,
   buildContactPageData,
-  buildAuthorPageData
+  buildAuthorPageData,
+  buildSignInPageData
 } from '@/lib/db/seedData';
 import { ARTICLES_DATA, buildPuckDataFromArticle, slugify } from '@/lib/articlesData';
 import { calculateReadTime } from '@/lib/dateUtils';
@@ -198,6 +199,13 @@ export async function GET(request: NextRequest) {
         });
       }
 
+      if (slug === 'signin') {
+        return NextResponse.json({
+          status: 'success',
+          data: buildSignInPageData(),
+        });
+      }
+
       if (slug === 'author-create' || slug === 'author-profile' || slug.startsWith('author-')) {
         const rawAuthorSlug = slug.replace(/^author-/, '').replace(/-/g, ' ');
         const settings = await dbAdapter.getCmsSettings();
@@ -381,7 +389,7 @@ export async function POST(request: NextRequest) {
         slug = `section-${generatedSectionSlug}`;
         pageTitle = `${sectionBlock.props.sectionTitle} - MyNews`;
       }
-    } else if (blogBlock?.props?.title && (slug === 'blog-article' || slug.startsWith('blog-') || !['home', 'contact', 'author-create', 'section-create'].includes(slug))) {
+    } else if (blogBlock?.props?.title && (slug === 'blog-article' || slug.startsWith('blog-') || !['home', 'contact', 'signin', 'author-create', 'section-create'].includes(slug))) {
       // If it is a blog story (or Create Blog), automatically derive the URL slug from the title
       const generatedSlug = slugify(blogBlock.props.title);
       if (generatedSlug) {
@@ -440,11 +448,24 @@ export async function POST(request: NextRequest) {
       console.warn('[Puck Snapshot Sync] Non-blocking warning:', snapshotErr);
     }
 
+    const returnUrl =
+      slug === 'home'
+        ? '/'
+        : slug === 'contact'
+        ? '/contact'
+        : slug === 'signin'
+        ? '/signin'
+        : slug.startsWith('section-')
+        ? `/${slug.replace(/^section-/, '')}`
+        : slug.startsWith('author-')
+        ? `/author/${slug.replace(/^author-/, '')}`
+        : `/news/${slug}`;
+
     return NextResponse.json({
       status: 'success',
       message: 'Layout saved successfully',
       slug,
-      url: `/blog/${slug}`,
+      url: returnUrl,
       data: saved,
       isDatabaseActive: dbAdapter.isUsingDatabase(),
     });

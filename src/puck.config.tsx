@@ -22,6 +22,7 @@ import {
 import { SectionPageLayoutBlock, SectionPageLayoutProps } from './components/puck/blocks/SectionPageLayoutBlock';
 import { AuthorPageLayoutBlock, AuthorPageLayoutProps } from './components/puck/blocks/AuthorPageLayoutBlock';
 import { ContactPageLayoutBlock, ContactPageLayoutProps } from './components/puck/blocks/ContactPageLayoutBlock';
+import { SignInPageLayoutBlock, SignInPageLayoutProps } from './components/puck/blocks/SignInPageLayoutBlock';
 import { Block1, Block2, Block3, Block4, Block5, HomeBlockProps } from './components/puck/blocks/HomeNewsBlocks';
 
 // Re-export fields and utility functions for backward compatibility
@@ -55,6 +56,7 @@ export type ComponentProps = {
   SectionPageLayout: SectionPageLayoutProps;
   AuthorPageLayout: AuthorPageLayoutProps;
   ContactPageLayout: ContactPageLayoutProps;
+  SignInPageLayout: SignInPageLayoutProps;
   Block1: HomeBlockProps;
   Block2: HomeBlockProps;
   Block3: HomeBlockProps;
@@ -71,6 +73,7 @@ export const config: Config<ComponentProps> = {
     SectionPageLayout: SectionPageLayoutBlock as any,
     AuthorPageLayout: AuthorPageLayoutBlock as any,
     ContactPageLayout: ContactPageLayoutBlock as any,
+    SignInPageLayout: SignInPageLayoutBlock as any,
     Block1: Block1 as any,
     Block2: Block2 as any,
     Block3: Block3 as any,

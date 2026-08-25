@@ -4,7 +4,7 @@ import React, { useEffect, useState, useTransition } from 'react';
 import { Puck, type Data } from '@measured/puck';
 import '@measured/puck/dist/index.css';
 import { config } from '@/puck.config';
-import { INITIAL_PUCK_HOME_DATA, INITIAL_PUCK_BLOG_ARTICLE_DATA, buildAuthorPageData } from '@/lib/db/seedData';
+import { INITIAL_PUCK_HOME_DATA, INITIAL_PUCK_BLOG_ARTICLE_DATA, buildAuthorPageData, buildSignInPageData } from '@/lib/db/seedData';
 import { ARTICLES_DATA, buildPuckDataFromArticle, slugify } from '@/lib/articlesData';
 import { AuthorItem, ArticleRecord } from '@/lib/db/types';
 import { 
@@ -122,6 +122,8 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
         } else {
           if (selectedPath === 'home') {
             setData(INITIAL_PUCK_HOME_DATA as unknown as Data);
+          } else if (selectedPath === 'signin') {
+            setData(buildSignInPageData() as unknown as Data);
           } else if (selectedPath === 'author-create' || selectedPath.startsWith('author-')) {
             const rawAuthorSlug = selectedPath.replace(/^author-/, '');
             const foundAuthor = cmsAuthors.find(
@@ -153,6 +155,8 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
         console.error('Failed to load puck data', err);
         if (selectedPath === 'home') {
           setData(INITIAL_PUCK_HOME_DATA as unknown as Data);
+        } else if (selectedPath === 'signin') {
+          setData(buildSignInPageData() as unknown as Data);
         } else if (selectedPath === 'author-create' || selectedPath.startsWith('author-')) {
           setData(buildAuthorPageData() as unknown as Data);
         } else {
@@ -201,7 +205,7 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
   const isAuthorPage = selectedPath === 'author-create' || selectedPath.startsWith('author-');
   const isBlogPage =
     selectedPath === 'blog-article' ||
-    (!['home', 'contact', 'author-create', 'section-create'].includes(selectedPath) &&
+    (!['home', 'contact', 'signin', 'author-create', 'section-create'].includes(selectedPath) &&
       !selectedPath.startsWith('author-') &&
       !selectedPath.startsWith('section-'));
 
@@ -213,6 +217,8 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
     ? '/'
     : currentSlug === 'contact'
     ? '/contact'
+    : currentSlug === 'signin'
+    ? '/signin'
     : `/news/${cleanSlug}`;
 
   const previewLabel = isSectionPage
@@ -253,7 +259,7 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
             <span className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">Pages:</span>
             <select
               value={
-                ['home', 'contact', 'blog-article', 'author-create', 'section-create'].includes(selectedPath)
+                ['home', 'contact', 'signin', 'blog-article', 'author-create', 'section-create'].includes(selectedPath)
                   ? selectedPath
                   : isSectionPage
                   ? 'section-create'
@@ -281,6 +287,7 @@ export default function LayoutEditorView({ initialPath = 'home', onExit }: Layou
                 <option value="author-create">Create Author Profile</option>
                 <option value="section-create">Create Section Page</option>
                 <option value="contact">Contact Us Page</option>
+                <option value="signin">Sign In (SSO) Page</option>
               </optgroup>
             </select>
           </div>

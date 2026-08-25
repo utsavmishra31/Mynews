@@ -7,6 +7,7 @@ import ShareButton from '@/components/blog/ShareButton';
 import DynamicAdSlot from '@/components/common/DynamicAdSlot';
 import { formatPublishTime, calculateReadTime } from '@/lib/dateUtils';
 import { slugify, ARTICLES_DATA } from '@/lib/articlesData';
+import { useNewsAnalytics } from '@/lib/analytics/useNewsAnalytics';
 import { PuckImageUploadField, publishedBlogOptions, resolveStory } from '../fields/PuckFields';
 
 export interface BlogPageLayoutProps {
@@ -81,6 +82,15 @@ const BlogPageLayoutComponent = ({
   const authorSlug = safeAuthorName ? slugify(safeAuthorName) : '';
   const fullAuthorSlug = `author-${authorSlug}`;
   const isAuthorPublished = Boolean(authorSlug && publishedAuthorSlugs.includes(fullAuthorSlug));
+
+  // Determine active article slug for analytics
+  const articleSlug = title ? slugify(title) : 'news-story';
+  const { trackShare } = useNewsAnalytics({
+    slug: articleSlug,
+    title,
+    category,
+    authorName: safeAuthorName,
+  });
 
   const selectedSidebarSlugs = [
     sidebarStory1 || ARTICLES_DATA[1].slug,
@@ -181,7 +191,7 @@ const BlogPageLayoutComponent = ({
                   );
                 })()}
 
-                <ShareButton title={title || 'News Story'} />
+                <ShareButton title={title || 'News Story'} imageUrl={imageUrl} onShare={trackShare} />
               </div>
             </div>
 

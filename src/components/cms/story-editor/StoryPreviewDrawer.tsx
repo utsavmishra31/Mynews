@@ -115,7 +115,7 @@ export default function StoryPreviewDrawer({
                 <Clock className="w-3.5 h-3.5 text-neutral-400" />
                 <span>{readTime}</span>
               </div>
-              <ShareButton title={title} />
+              <ShareButton title={title} imageUrl={imageUrl} />
             </div>
           </div>
 

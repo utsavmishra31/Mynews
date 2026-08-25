@@ -172,6 +172,23 @@ describe('BBC News Block Suite & Time Formatter', () => {
       global.fetch = originalFetch;
     }
   });
+
+  it('renders SignInPageLayout component with Google and Microsoft SSO buttons', () => {
+    const Component = config.components.SignInPageLayout.render as any;
+    render(
+      <Component
+        brandName="MyNews"
+        title="Sign in to MyNews"
+        subtitle="Access breaking investigations"
+        googleButtonText="Continue with Google"
+        microsoftButtonText="Continue with Microsoft"
+      />
+    );
+
+    expect(screen.getByText('Sign in to MyNews')).toBeInTheDocument();
+    expect(screen.getByText('Continue with Google')).toBeInTheDocument();
+    expect(screen.getByText('Continue with Microsoft')).toBeInTheDocument();
+  });
 });
 
 

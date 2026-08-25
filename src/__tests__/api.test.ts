@@ -131,3 +131,37 @@ describe('Feedback API Routes', () => {
   });
 });
 
+describe('Analytics API Routes', () => {
+  it('GET /api/analytics/summary returns aggregated analytics data', async () => {
+    const { GET: getSummary } = await import('@/app/api/analytics/summary/route');
+    const req = new NextRequest('http://localhost:3000/api/analytics/summary?range=7d');
+    const res = await getSummary(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.status).toBe('success');
+    expect(json.data).toBeDefined();
+    expect(json.data.totalPageviews).toBeGreaterThan(0);
+    expect(Array.isArray(json.data.topArticles)).toBe(true);
+    expect(Array.isArray(json.data.trafficSources)).toBe(true);
+  });
+
+  it('POST /api/analytics/track consumes single beacon telemetry payload', async () => {
+    const { POST: postTrack } = await import('@/app/api/analytics/track/route');
+    const req = new NextRequest('http://localhost:3000/api/analytics/track', {
+      method: 'POST',
+      body: JSON.stringify({
+        slug: 'global-markets-rally',
+        timeSpentSeconds: 120,
+        maxScrollPercentage: 80,
+        socialShares: { whatsapp: 1 },
+        adClicks: 1,
+      }),
+    });
+    const res = await postTrack(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.status).toBe('success');
+  });
+});
+
+

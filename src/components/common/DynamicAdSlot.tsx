@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { AdCampaignItem, CmsSettingsRecord } from '@/lib/db/types';
@@ -48,6 +48,8 @@ export default function DynamicAdSlot({
 
   const [activeCampaign, setActiveCampaign] = useState<AdCampaignItem | null | undefined>(campaignData);
   const [loading, setLoading] = useState<boolean>(campaignData === undefined);
+  const adContainerRef = useRef<HTMLDivElement>(null);
+  const impressionLoggedRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (!isAdEligiblePath(currentPath)) {
@@ -89,6 +91,61 @@ export default function DynamicAdSlot({
 
     loadSlot();
   }, [slot, positionFilter, campaignData, currentPath]);
+
+  // IAB Standard Viewable Impression Tracking: 50% pixels in viewport for 1s continuous
+  useEffect(() => {
+    if (!activeCampaign?.id || impressionLoggedRef.current || typeof window === 'undefined') return;
+
+    let viewTimer: NodeJS.Timeout | null = null;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+            if (!viewTimer && !impressionLoggedRef.current) {
+              viewTimer = setTimeout(() => {
+                if (!impressionLoggedRef.current) {
+                  impressionLoggedRef.current = true;
+                  try {
+                    const beacon = {
+                      slug: `ad-${activeCampaign.id}`,
+                      adCampaignId: activeCampaign.id,
+                      adImpressions: 1,
+                      timeSpentSeconds: 1,
+                      maxScrollPercentage: 100,
+                    };
+                    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+                      navigator.sendBeacon(
+                        '/api/analytics/track',
+                        new Blob([JSON.stringify(beacon)], { type: 'application/json' })
+                      );
+                    }
+                  } catch {}
+                }
+              }, 1000);
+            }
+          } else {
+            if (viewTimer) {
+              clearTimeout(viewTimer);
+              viewTimer = null;
+            }
+          }
+        });
+      },
+      { threshold: [0.5] }
+    );
+
+    const el = adContainerRef.current;
+    if (el) {
+      observer.observe(el);
+    }
+
+    return () => {
+      if (viewTimer) clearTimeout(viewTimer);
+      if (el) observer.unobserve(el);
+      observer.disconnect();
+    };
+  }, [activeCampaign?.id]);
 
   // If path is not eligible for ads, render nothing
   if (!isAdEligiblePath(currentPath)) {
@@ -150,7 +207,7 @@ export default function DynamicAdSlot({
   const customH = activeCampaign.customHeight || (activeCampaign.slot === 'sidebar' ? 250 : activeCampaign.sizeFormat === '300x250' ? 250 : is16by9 ? 450 : 90);
 
   return (
-    <div className={`space-y-1.5 font-sans ${className}`}>
+    <div ref={adContainerRef} className={`space-y-1.5 font-sans ${className}`}>
       {/* Editorial Sponsor Tag (Centered) */}
       <div className="flex items-center justify-center text-[10px] uppercase font-bold tracking-wider text-neutral-400 text-center px-1">
         <span>Advertisement</span>
@@ -163,6 +220,21 @@ export default function DynamicAdSlot({
             href={activeCampaign.linkUrl || '#'}
             target="_blank"
             rel="noopener noreferrer sponsored"
+            onClick={() => {
+              try {
+                const beacon = {
+                  slug: `ad-${activeCampaign.id}`,
+                  title: activeCampaign.name,
+                  adClicks: 1,
+                  adImpressions: 1,
+                  timeSpentSeconds: 1,
+                  maxScrollPercentage: 100,
+                };
+                if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+                  navigator.sendBeacon('/api/analytics/track', new Blob([JSON.stringify(beacon)], { type: 'application/json' }));
+                }
+              } catch {}
+            }}
             className="block relative w-full overflow-hidden text-center"
           >
             {/* Desktop Banner with dynamic custom dimensions (728x90, 300x250, 16:9 or custom) */}

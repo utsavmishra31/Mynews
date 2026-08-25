@@ -280,6 +280,8 @@ export default function CampaignsManagerView({
                 <th className="py-3.5 px-4">Campaign &amp; Company</th>
                 <th className="py-3.5 px-4">Target Slot</th>
                 <th className="py-3.5 px-4">Schedule</th>
+                <th className="py-3.5 px-4 text-center">Impressions</th>
+                <th className="py-3.5 px-4 text-center">Clicks / CTR</th>
                 <th className="py-3.5 px-4">Creatives</th>
                 <th className="py-3.5 px-4 text-center">Status</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>
@@ -288,13 +290,16 @@ export default function CampaignsManagerView({
             <tbody className="divide-y divide-neutral-200">
               {filteredCampaigns.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-neutral-400">
+                  <td colSpan={9} className="py-12 text-center text-neutral-400">
                     No campaigns found matching the selected filters.
                   </td>
                 </tr>
               ) : (
                 filteredCampaigns.map((c, idx) => {
                   const scheduleStatus = evaluateCampaignScheduleStatus(c);
+                  const impressions = c.impressions || 0;
+                  const clicks = c.clicks || 0;
+                  const ctr = impressions > 0 ? ((clicks / impressions) * 100).toFixed(2) : '0.00';
                   return (
                     <tr key={c.id} className="hover:bg-neutral-50/80 transition-colors">
                       <td className="py-3.5 px-4 font-mono text-neutral-400 text-[11px]">
@@ -352,6 +357,25 @@ export default function CampaignsManagerView({
                             <Clock className="w-3 h-3 text-neutral-400 shrink-0" />
                             <span>End: <strong>{formatScheduleDate(c.endDate)}</strong></span>
                           </div>
+                        </div>
+                      </td>
+
+                      {/* Impressions Metric */}
+                      <td className="py-3.5 px-4 text-center font-mono">
+                        <span className="font-bold text-neutral-950 text-xs">
+                          {impressions.toLocaleString()}
+                        </span>
+                      </td>
+
+                      {/* Clicks & CTR Metric */}
+                      <td className="py-3.5 px-4 text-center">
+                        <div className="inline-flex items-center gap-1.5 font-mono">
+                          <span className="font-bold text-neutral-950 text-xs">
+                            {clicks.toLocaleString()}
+                          </span>
+                          <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">
+                            {ctr}%
+                          </span>
                         </div>
                       </td>
 

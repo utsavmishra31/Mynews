@@ -114,6 +114,10 @@ function DashboardContent() {
             router.push('/feedback');
             return;
           }
+          if (tab === 'analytics') {
+            router.push('/analytics');
+            return;
+          }
           if (tab === 'settings' && !canAccessSettings) return;
           if (tab === 'assets') {
             router.push('/assets');

@@ -62,6 +62,8 @@ export interface AdCampaignItem {
   htmlCode?: string; // Desktop HTML / AdSense
   mobileHtmlCode?: string; // Mobile HTML / AdSense
   status: 'active' | 'inactive' | 'draft';
+  impressions?: number;
+  clicks?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -98,4 +100,69 @@ export interface FeedbackRecord {
   createdAt: string;
   status?: 'unread' | 'read' | 'resolved';
 }
+
+export interface AnalyticsBeaconPayload {
+  slug: string;
+  title?: string;
+  category?: string;
+  authorName?: string;
+  timeSpentSeconds: number;
+  maxScrollPercentage: number;
+  referrer?: string;
+  source?: 'google' | 'direct' | 'whatsapp' | 'facebook' | 'twitter' | 'referral' | string;
+  device?: 'mobile' | 'desktop' | 'tablet' | string;
+  browser?: string;
+  country?: string;
+  socialShares?: {
+    whatsapp?: number;
+    facebook?: number;
+    twitter?: number;
+    copyLink?: number;
+  };
+  adImpressions?: number;
+  adClicks?: number;
+  adCampaignId?: string;
+  timestamp?: string;
+}
+
+export interface ArticleAnalyticsItem {
+  slug: string;
+  title: string;
+  category: string;
+  authorName: string;
+  views: number;
+  avgTimeSpent: number; // in seconds
+  avgScrollPercentage: number;
+  sharesCount: number;
+  adClicks: number;
+  adImpressions: number;
+  lastViewedAt: string;
+}
+
+export interface AnalyticsSummaryData {
+  totalPageviews: number;
+  uniqueVisitors: number;
+  activeUsers: number;
+  newUsers: number;
+  returningUsers: number;
+  sessionsPerUser: number;
+  avgReadTimeSeconds: number;
+  avgScrollPercentage: number;
+  totalSocialShares: number;
+  totalAdClicks: number;
+  totalAdImpressions: number;
+  liveVisitors: number;
+  activePagesLast30Min: { path: string; title: string; activeReaders: number; percentage: number }[];
+  sessionDistribution: { range: string; count: number; percentage: number }[];
+  categoryBreakdown: { category: string; views: number; percentage: number }[];
+  topArticles: ArticleAnalyticsItem[];
+  trafficSources: { source: string; count: number; percentage: number }[];
+  deviceBreakdown: { device: string; count: number; percentage: number }[];
+  countryBreakdown: { country: string; count: number; percentage: number }[];
+  dailyViewsHistory: { date: string; views: number; visitors: number }[];
+  authorPerformance: { authorName: string; totalViews: number; avgTime: number; articlesCount: number }[];
+  campaignAnalytics?: AdCampaignItem[];
+  adSlotBreakdown?: { slot: string; impressions: number; clicks: number; ctr: number }[];
+}
+
 
